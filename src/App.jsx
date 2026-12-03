@@ -1,8 +1,9 @@
 
 import { useState } from "react";
-import Sidebar from "./components/Sidebar";
-import Navbar from "./components/Navbar";
-import Dashboard from "./components/Dashboard";
+import Sidebar from "./components/layout/Sidebar";
+import Navbar from "./components/layout/Navbar";
+import Dashboard from "./components/pages/Dashboard";
+import Trips from "./components/pages/Trips";
 
 function App() {
   const [activePage, setActivePage] = useState("Trips");
@@ -16,7 +17,12 @@ function App() {
 
       <div className="flex-1">
         <Navbar />
-        <Dashboard activePage={activePage} />
+
+        {activePage === "Trips" ? (
+          <Trips />
+        ) : (
+          <Dashboard activePage={activePage} />
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,88 @@
+
+from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+from pydantic import BaseModel
+from datetime import date
+from decimal import Decimal
+
+from database import SessionLocal
+from models import Trip
+
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+    "http://localhost:5174",
+    "http://localhost:5175"
+],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+class TripCreate(BaseModel):
+    name: str
+    destination: str
+    start_date: date
+    end_date: date
+    budget: Decimal
+
+
+@app.get("/")
+def home():
+    return {"message": "Welcome to TripForge Backend"}
+
+
+# GET API - Fetch all trips from PostgreSQL
+@app.get("/trips")
+def get_trips(db: Session = Depends(get_db)):
+    all_trips = db.query(Trip).all()
+
+    return [
+        {
+            "id": trip.id,
+            "name": trip.name,
+            "destination": trip.destination,
+            "start_date": trip.start_date,
+            "end_date": trip.end_date,
+            "budget": trip.budget
+        }
+        for trip in all_trips
+    ]
+
+
+# POST API - Add a new trip
+@app.post("/trips", status_code=201)
+def create_trip(trip: TripCreate, db: Session = Depends(get_db)):
+    new_trip = Trip(
+        name=trip.name,
+        destination=trip.destination,
+        start_date=trip.start_date,
+        end_date=trip.end_date,
+        budget=trip.budget
+    )
+
+    db.add(new_trip)
+    db.commit()
+    db.refresh(new_trip)
+
+    return {
+        "message": "Trip created successfully",
+        "id": new_trip.id,
+        "name": new_trip.name,
+        "destination": new_trip.destination,
+        "start_date": new_trip.start_date,
+        "end_date": new_trip.end_date,
+        "budget": new_trip.budget
+    }
