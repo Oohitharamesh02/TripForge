@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
-import AddTrip from "../features/AddTrip";
+import { AddTrip } from "../features/trips";
 
 function Trips() {
   const [trips, setTrips] = useState([]);

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Sidebar from "./components/layout/Sidebar";
 import Navbar from "./components/layout/Navbar";
-import Dashboard from "./components/pages/Dashboard";
+import Dashboard from "./components/features/dashboard/pages/Dashboard";
 import Trips from "./components/pages/Trips";
 
 function App() {

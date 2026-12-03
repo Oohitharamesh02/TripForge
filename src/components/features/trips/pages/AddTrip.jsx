@@ -2,7 +2,6 @@
 import { useState } from "react";
 import axios from "axios";
 import { format } from "date-fns";
-import * as Yup from "yup";
 
 import {
   Plane,
@@ -11,32 +10,17 @@ import {
   CalendarDays,
 } from "lucide-react";
 
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Calendar } from "../ui/calendar";
+import tripSchema from "../schema";
+
+import { Input } from "../../../ui/input";
+import { Label } from "../../../ui/label";
+import { Calendar } from "../../../ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "../ui/popover";
-import { Button } from "../ui/button";
-
-// Yup validation rules
-const tripSchema = Yup.object({
-  name: Yup.string().trim().required("Trip name is required"),
-  destination: Yup.string().trim().required("Destination is required"),
-  budget: Yup.number()
-    .transform((value, originalValue) =>
-      originalValue === "" ? undefined : value
-    )
-    .typeError("Budget must be a number")
-    .positive("Budget must be greater than zero")
-    .required("Budget is required"),
-  startDate: Yup.date().required("Start date is required"),
-  endDate: Yup.date()
-    .required("End date is required")
-    .min(Yup.ref("startDate"), "End date must be after or equal to start date"),
-});
+} from "../../../ui/popover";
+import { Button } from "../../../ui/button";
 
 function AddTrip({ onTripAdded }) {
   const [formData, setFormData] = useState({
@@ -287,11 +271,13 @@ function AddTrip({ onTripAdded }) {
         </div>
 
         {message && (
-          <p className={`mt-5 text-sm ${
-            message.includes("successfully")
-              ? "text-green-600"
-              : "text-red-500"
-          }`}>
+          <p
+            className={`mt-5 text-sm ${
+              message.includes("successfully")
+                ? "text-green-600"
+                : "text-red-500"
+            }`}
+          >
             {message}
           </p>
         )}
