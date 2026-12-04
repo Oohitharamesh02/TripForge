@@ -1,0 +1,1 @@
+export { default as AddTrip } from "./pages/AddTrip";
