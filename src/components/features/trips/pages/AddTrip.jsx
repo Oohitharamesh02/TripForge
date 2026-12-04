@@ -93,8 +93,6 @@ function AddTrip({ onTripAdded }) {
         setErrors(validationErrors);
       } else {
         console.log("Error details:", error);
-        console.log("Response data:", error.response?.data);
-        console.log("Status code:", error.response?.status);
 
         setMessage(
           error.response?.data?.detail
@@ -108,18 +106,19 @@ function AddTrip({ onTripAdded }) {
   };
 
   return (
-    <div className="w-3/4 min-w-[75%] border border-slate-200 rounded-xl p-7 bg-white shadow-sm">
-      <h2 className="text-2xl font-bold text-slate-800 mb-7">
+    <div className="w-full border border-slate-200 rounded-xl p-8 bg-white shadow-sm">
+
+      <h2 className="text-2xl font-bold text-slate-800 mb-8">
         Add New Trip
       </h2>
 
-      <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <form id="add-trip-form" onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-7 gap-y-8">
 
           {/* Trip Name */}
           <div className="space-y-3">
-            <Label className="flex items-center gap-2 text-base font-semibold text-slate-700">
-              <Plane size={19} className="text-blue-600" />
+            <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+              <Plane size={21} className="text-blue-600" />
               Trip Name
             </Label>
 
@@ -128,18 +127,20 @@ function AddTrip({ onTripAdded }) {
               value={formData.name}
               onChange={handleChange}
               placeholder="Enter trip name"
-              className="h-11 text-base"
+              className="h-12 text-sm"
             />
 
             {errors.name && (
-              <p className="text-sm text-red-500">{errors.name}</p>
+              <p className="text-sm text-red-500">
+                {errors.name}
+              </p>
             )}
           </div>
 
           {/* Destination */}
           <div className="space-y-3">
-            <Label className="flex items-center gap-2 text-base font-semibold text-slate-700">
-              <MapPin size={19} className="text-blue-600" />
+            <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+              <MapPin size={21} className="text-blue-600" />
               Destination
             </Label>
 
@@ -148,18 +149,20 @@ function AddTrip({ onTripAdded }) {
               value={formData.destination}
               onChange={handleChange}
               placeholder="Enter destination"
-              className="h-11 text-base"
+              className="h-12 text-sm"
             />
 
             {errors.destination && (
-              <p className="text-sm text-red-500">{errors.destination}</p>
+              <p className="text-sm text-red-500">
+                {errors.destination}
+              </p>
             )}
           </div>
 
           {/* Budget */}
           <div className="space-y-3">
-            <Label className="flex items-center gap-2 text-base font-semibold text-slate-700">
-              <Wallet size={19} className="text-blue-600" />
+            <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+              <Wallet size={21} className="text-blue-600" />
               Budget
             </Label>
 
@@ -169,18 +172,20 @@ function AddTrip({ onTripAdded }) {
               value={formData.budget}
               onChange={handleChange}
               placeholder="Enter budget"
-              className="h-11 text-base"
+              className="h-12 text-sm"
             />
 
             {errors.budget && (
-              <p className="text-sm text-red-500">{errors.budget}</p>
+              <p className="text-sm text-red-500">
+                {errors.budget}
+              </p>
             )}
           </div>
 
           {/* Start Date */}
           <div className="space-y-3">
-            <Label className="flex items-center gap-2 text-base font-semibold text-slate-700">
-              <CalendarDays size={19} className="text-blue-600" />
+            <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+              <CalendarDays size={21} className="text-blue-600" />
               Start Date
             </Label>
 
@@ -190,12 +195,22 @@ function AddTrip({ onTripAdded }) {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full h-11 justify-between text-base font-normal"
+                    className="w-full h-12 justify-between"
                   >
-                    {formData.startDate
-                      ? format(formData.startDate, "PPP")
-                      : "Select start date"}
-                    <CalendarDays size={18} className="text-blue-600" />
+                    {formData.startDate ? (
+                      <span className="text-sm font-normal text-foreground">
+                        {format(formData.startDate, "PPP")}
+                      </span>
+                    ) : (
+                      <span className="text-sm font-normal text-muted-foreground">
+                        Select start date
+                      </span>
+                    )}
+
+                    <CalendarDays
+                      size={18}
+                      className="text-blue-600"
+                    />
                   </Button>
                 }
               />
@@ -203,30 +218,34 @@ function AddTrip({ onTripAdded }) {
               <PopoverContent
                 align="start"
                 side="bottom"
-                sideOffset={5}
-                className="w-auto p-1"
+                className="w-[320px] p-2"
               >
                 <Calendar
                   mode="single"
                   captionLayout="dropdown"
                   selected={formData.startDate}
                   onSelect={(date) =>
-                    setFormData({ ...formData, startDate: date })
+                    setFormData({
+                      ...formData,
+                      startDate: date,
+                    })
                   }
-                  className="p-2 [--cell-size:--spacing(9)]"
+                  className="w-full p-1 [--cell-size:--spacing(9)]"
                 />
               </PopoverContent>
             </Popover>
 
             {errors.startDate && (
-              <p className="text-sm text-red-500">{errors.startDate}</p>
+              <p className="text-sm text-red-500">
+                {errors.startDate}
+              </p>
             )}
           </div>
 
           {/* End Date */}
           <div className="space-y-3">
-            <Label className="flex items-center gap-2 text-base font-semibold text-slate-700">
-              <CalendarDays size={19} className="text-blue-600" />
+            <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+              <CalendarDays size={21} className="text-blue-600" />
               End Date
             </Label>
 
@@ -236,12 +255,22 @@ function AddTrip({ onTripAdded }) {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full h-11 justify-between text-base font-normal"
+                    className="w-full h-12 justify-between"
                   >
-                    {formData.endDate
-                      ? format(formData.endDate, "PPP")
-                      : "Select end date"}
-                    <CalendarDays size={18} className="text-blue-600" />
+                    {formData.endDate ? (
+                      <span className="text-sm font-normal text-foreground">
+                        {format(formData.endDate, "PPP")}
+                      </span>
+                    ) : (
+                      <span className="text-sm font-normal text-muted-foreground">
+                        Select end date
+                      </span>
+                    )}
+
+                    <CalendarDays
+                      size={18}
+                      className="text-blue-600"
+                    />
                   </Button>
                 }
               />
@@ -249,30 +278,35 @@ function AddTrip({ onTripAdded }) {
               <PopoverContent
                 align="start"
                 side="bottom"
-                sideOffset={5}
-                className="w-auto p-1"
+                className="w-[320px] p-2"
               >
                 <Calendar
                   mode="single"
                   captionLayout="dropdown"
                   selected={formData.endDate}
                   onSelect={(date) =>
-                    setFormData({ ...formData, endDate: date })
+                    setFormData({
+                      ...formData,
+                      endDate: date,
+                    })
                   }
-                  className="p-2 [--cell-size:--spacing(9)]"
+                  className="w-full p-1 [--cell-size:--spacing(9)]"
                 />
               </PopoverContent>
             </Popover>
 
             {errors.endDate && (
-              <p className="text-sm text-red-500">{errors.endDate}</p>
+              <p className="text-sm text-red-500">
+                {errors.endDate}
+              </p>
             )}
           </div>
+
         </div>
 
         {message && (
           <p
-            className={`mt-5 text-sm ${
+            className={`mt-6 text-sm ${
               message.includes("successfully")
                 ? "text-green-600"
                 : "text-red-500"
@@ -281,16 +315,6 @@ function AddTrip({ onTripAdded }) {
             {message}
           </p>
         )}
-
-        <div className="flex justify-end mt-7">
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            className="h-11 px-6"
-          >
-            {isSubmitting ? "Adding..." : "Add Trip"}
-          </Button>
-        </div>
       </form>
     </div>
   );

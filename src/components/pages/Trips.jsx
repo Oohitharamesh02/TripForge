@@ -8,7 +8,8 @@ function Trips() {
   const [showForm, setShowForm] = useState(false);
 
   const fetchTrips = () => {
-    axios.get("http://127.0.0.1:8000/trips")
+    axios
+      .get("http://127.0.0.1:8000/trips")
       .then((response) => {
         setTrips(response.data);
       })
@@ -28,68 +29,83 @@ function Trips() {
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-semibold">Trips</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold text-slate-800">
+          Trips
+        </h1>
 
-        <button
-          type="button"
-          onClick={() => setShowForm((prev) => !prev)}
-          className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
-        >
-          {showForm ? "Close Form" : "+ Add Trip"}
-        </button>
+        {showForm ? (
+          <button
+            key="submit-trip"
+            type="submit"
+            form="add-trip-form"
+            className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
+          >
+            + Add Trip
+          </button>
+        ) : (
+          <button
+            key="open-form"
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
+          >
+            + Add Trip
+          </button>
+        )}
       </div>
 
-      {showForm && (
-        <div className="mb-6">
-          <AddTrip onTripAdded={handleTripAdded} />
-        </div>
-      )}
+      {showForm ? (
+        <AddTrip onTripAdded={handleTripAdded} />
+      ) : (
+        <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-100 text-slate-700">
+                <th className="p-4 border-b">S.No</th>
+                <th className="p-4 border-b">Trip Name</th>
+                <th className="p-4 border-b">Destination</th>
+                <th className="p-4 border-b">Start Date</th>
+                <th className="p-4 border-b">End Date</th>
+                <th className="p-4 border-b">Budget</th>
+                <th className="p-4 border-b text-center">Action</th>
+              </tr>
+            </thead>
 
-      <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-slate-100 text-slate-700">
-              <th className="p-4 border-b">S.No</th>
-              <th className="p-4 border-b">Trip Name</th>
-              <th className="p-4 border-b">Destination</th>
-              <th className="p-4 border-b">Start Date</th>
-              <th className="p-4 border-b">End Date</th>
-              <th className="p-4 border-b">Budget</th>
-              <th className="p-4 border-b text-center">Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {trips.length > 0 ? (
-              trips.map((trip, index) => (
-                <tr key={trip.id} className="hover:bg-slate-50">
-                  <td className="p-4 border-b">{index + 1}</td>
-                  <td className="p-4 border-b">{trip.name}</td>
-                  <td className="p-4 border-b">{trip.destination}</td>
-                  <td className="p-4 border-b">{trip.start_date}</td>
-                  <td className="p-4 border-b">{trip.end_date}</td>
-                  <td className="p-4 border-b">₹{trip.budget}</td>
-                  <td className="p-4 border-b text-center">
-                    <button
-                      type="button"
-                      className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
-                    >
-                      View
-                    </button>
+            <tbody>
+              {trips.length > 0 ? (
+                trips.map((trip, index) => (
+                  <tr key={trip.id} className="hover:bg-slate-50">
+                    <td className="p-4 border-b">{index + 1}</td>
+                    <td className="p-4 border-b">{trip.name}</td>
+                    <td className="p-4 border-b">{trip.destination}</td>
+                    <td className="p-4 border-b">{trip.start_date}</td>
+                    <td className="p-4 border-b">{trip.end_date}</td>
+                    <td className="p-4 border-b">₹{trip.budget}</td>
+                    <td className="p-4 border-b text-center">
+                      <button
+                        type="button"
+                        className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan="7"
+                    className="p-6 text-center text-gray-500"
+                  >
+                    No trips available.
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="7" className="p-6 text-center text-gray-500">
-                  No trips available.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
