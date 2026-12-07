@@ -5,6 +5,7 @@ import Sidebar from "./components/layout/Sidebar";
 import Navbar from "./components/layout/Navbar";
 import Dashboard from "./components/features/dashboard/pages/Dashboard";
 import Trips from "./components/pages/Trips";
+import TripFormPage from "./components/pages/TripFormPage";
 
 function App() {
   return (
@@ -24,6 +25,16 @@ function App() {
             <Route
               path="/trips"
               element={<Trips />}
+            />
+
+            <Route
+              path="/trips/add"
+              element={<TripFormPage />}
+            />
+
+            <Route
+              path="/trips/:tripId/edit"
+              element={<TripFormPage />}
             />
 
             <Route
