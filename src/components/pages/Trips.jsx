@@ -6,6 +6,7 @@ import { AddTrip } from "../features/trips";
 function Trips() {
   const [trips, setTrips] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [selectedTrip, setSelectedTrip] = useState(null);
 
   const fetchTrips = () => {
     axios
@@ -25,6 +26,12 @@ function Trips() {
   const handleTripAdded = () => {
     fetchTrips();
     setShowForm(false);
+    setSelectedTrip(null);
+  };
+
+  const handleViewTrip = (trip) => {
+    setSelectedTrip(trip);
+    setShowForm(true);
   };
 
   return (
@@ -41,13 +48,16 @@ function Trips() {
             form="add-trip-form"
             className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
           >
-            + Add Trip
+            {selectedTrip ? "Update Trip" : "+ Add Trip"}
           </button>
         ) : (
           <button
             key="open-form"
             type="button"
-            onClick={() => setShowForm(true)}
+            onClick={() => {
+              setSelectedTrip(null);
+              setShowForm(true);
+            }}
             className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
           >
             + Add Trip
@@ -56,7 +66,10 @@ function Trips() {
       </div>
 
       {showForm ? (
-        <AddTrip onTripAdded={handleTripAdded} />
+        <AddTrip
+          onTripAdded={handleTripAdded}
+          selectedTrip={selectedTrip}
+        />
       ) : (
         <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
           <table className="w-full text-left border-collapse">
@@ -85,6 +98,7 @@ function Trips() {
                     <td className="p-4 border-b text-center">
                       <button
                         type="button"
+                        onClick={() => handleViewTrip(trip)}
                         className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
                       >
                         View

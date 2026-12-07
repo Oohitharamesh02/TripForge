@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import axios from "axios";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 
 import {
   Plane,
@@ -22,13 +22,17 @@ import {
 } from "../../../ui/popover";
 import { Button } from "../../../ui/button";
 
-function AddTrip({ onTripAdded }) {
+function AddTrip({ onTripAdded, selectedTrip }) {
   const [formData, setFormData] = useState({
-    name: "",
-    destination: "",
-    budget: "",
-    startDate: undefined,
-    endDate: undefined,
+    name: selectedTrip?.name || "",
+    destination: selectedTrip?.destination || "",
+    budget: selectedTrip ? String(selectedTrip.budget) : "",
+    startDate: selectedTrip?.start_date
+      ? parseISO(selectedTrip.start_date)
+      : undefined,
+    endDate: selectedTrip?.end_date
+      ? parseISO(selectedTrip.end_date)
+      : undefined,
   });
 
   const [errors, setErrors] = useState({});
@@ -64,20 +68,21 @@ function AddTrip({ onTripAdded }) {
         budget: Number(formData.budget),
       };
 
-      await axios.post(
-        "http://127.0.0.1:8000/trips",
-        tripData
-      );
+      if (selectedTrip) {
+        await axios.put(
+          `http://127.0.0.1:8000/trips/${selectedTrip.id}`,
+          tripData
+        );
 
-      setMessage("Trip added successfully!");
+        setMessage("Trip updated successfully!");
+      } else {
+        await axios.post(
+          "http://127.0.0.1:8000/trips",
+          tripData
+        );
 
-      setFormData({
-        name: "",
-        destination: "",
-        budget: "",
-        startDate: undefined,
-        endDate: undefined,
-      });
+        setMessage("Trip added successfully!");
+      }
 
       if (onTripAdded) {
         onTripAdded();
@@ -109,7 +114,7 @@ function AddTrip({ onTripAdded }) {
     <div className="w-full border border-slate-200 rounded-xl p-8 bg-white shadow-sm">
 
       <h2 className="text-2xl font-bold text-slate-800 mb-8">
-        Add New Trip
+        {selectedTrip ? "Edit Trip Details" : "Add New Trip"}
       </h2>
 
       <form id="add-trip-form" onSubmit={handleSubmit}>
@@ -131,9 +136,7 @@ function AddTrip({ onTripAdded }) {
             />
 
             {errors.name && (
-              <p className="text-sm text-red-500">
-                {errors.name}
-              </p>
+              <p className="text-sm text-red-500">{errors.name}</p>
             )}
           </div>
 
@@ -153,9 +156,7 @@ function AddTrip({ onTripAdded }) {
             />
 
             {errors.destination && (
-              <p className="text-sm text-red-500">
-                {errors.destination}
-              </p>
+              <p className="text-sm text-red-500">{errors.destination}</p>
             )}
           </div>
 
@@ -176,9 +177,7 @@ function AddTrip({ onTripAdded }) {
             />
 
             {errors.budget && (
-              <p className="text-sm text-red-500">
-                {errors.budget}
-              </p>
+              <p className="text-sm text-red-500">{errors.budget}</p>
             )}
           </div>
 
@@ -207,10 +206,7 @@ function AddTrip({ onTripAdded }) {
                       </span>
                     )}
 
-                    <CalendarDays
-                      size={18}
-                      className="text-blue-600"
-                    />
+                    <CalendarDays size={18} className="text-blue-600" />
                   </Button>
                 }
               />
@@ -236,9 +232,7 @@ function AddTrip({ onTripAdded }) {
             </Popover>
 
             {errors.startDate && (
-              <p className="text-sm text-red-500">
-                {errors.startDate}
-              </p>
+              <p className="text-sm text-red-500">{errors.startDate}</p>
             )}
           </div>
 
@@ -267,10 +261,7 @@ function AddTrip({ onTripAdded }) {
                       </span>
                     )}
 
-                    <CalendarDays
-                      size={18}
-                      className="text-blue-600"
-                    />
+                    <CalendarDays size={18} className="text-blue-600" />
                   </Button>
                 }
               />
@@ -296,9 +287,7 @@ function AddTrip({ onTripAdded }) {
             </Popover>
 
             {errors.endDate && (
-              <p className="text-sm text-red-500">
-                {errors.endDate}
-              </p>
+              <p className="text-sm text-red-500">{errors.endDate}</p>
             )}
           </div>
 
