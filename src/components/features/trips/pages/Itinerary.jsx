@@ -48,6 +48,7 @@ function Itinerary() {
   const [editingIndex, setEditingIndex] = useState(null);
   const [errors, setErrors] = useState({});
 
+  // GET API - Fetch all trips
   useEffect(() => {
     axios
       .get("http://127.0.0.1:8000/trips")
@@ -63,10 +64,29 @@ function Itinerary() {
       });
   }, []);
 
+  // GET API - Fetch activities for selected trip
+  useEffect(() => {
+    if (!selectedTrip) {
+      setActivities([]);
+      return;
+    }
+
+    axios
+      .get(`http://127.0.0.1:8000/itinerary/${selectedTrip}`)
+      .then((response) => {
+        setActivities(response.data);
+      })
+      .catch((error) => {
+        console.log("Error fetching itinerary activities:", error);
+        setActivities([]);
+      });
+  }, [selectedTrip]);
+
   const currentTrip = trips.find(
     (trip) => trip.id === Number(selectedTrip)
   );
 
+  // POST API - Save itinerary activity
   const handleAddActivity = async (e) => {
     e.preventDefault();
 
@@ -93,6 +113,10 @@ function Itinerary() {
       return;
     }
 
+    if (!currentTrip) {
+      return;
+    }
+
     if (
       date < currentTrip.start_date ||
       date > currentTrip.end_date
@@ -103,22 +127,53 @@ function Itinerary() {
       return;
     }
 
-    const activityData = {
-      date,
-      activity: activity.trim(),
-      destination: destination.trim(),
-    };
-
+    // Existing edit behavior (local only)
     if (editingIndex !== null) {
       setActivities((previous) =>
         previous.map((item, index) =>
-          index === editingIndex ? activityData : item
+          index === editingIndex
+            ? {
+                ...item,
+                date,
+                activity: activity.trim(),
+                destination: destination.trim(),
+              }
+            : item
         )
       );
 
       setEditingIndex(null);
     } else {
-      setActivities((previous) => [...previous, activityData]);
+      // POST API call
+      try {
+        const activityData = {
+          trip_id: Number(selectedTrip),
+          date,
+          activity: activity.trim(),
+          destination: destination.trim(),
+        };
+
+        await axios.post(
+          "http://127.0.0.1:8000/itinerary",
+          activityData
+        );
+
+        // GET API - Refresh activities after saving
+        const response = await axios.get(
+          `http://127.0.0.1:8000/itinerary/${selectedTrip}`
+        );
+
+        setActivities(response.data);
+      } catch (error) {
+        console.log("Error saving itinerary activity:", error);
+
+        alert(
+          error.response?.data?.detail ||
+          "Unable to save activity. Please try again."
+        );
+
+        return;
+      }
     }
 
     setDate("");
@@ -137,15 +192,13 @@ function Itinerary() {
     setErrors({});
   };
 
-  const sortedActivities = [...activities]
-    .map((item, index) => ({
-      ...item,
-      originalIndex: index,
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const sortedActivities = [...activities].sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
 
   return (
     <div className="p-6 space-y-6">
+
       {/* Page Heading */}
       <Card>
         <CardContent className="p-6">
@@ -180,7 +233,6 @@ function Itinerary() {
                 value={selectedTrip}
                 onValueChange={(value) => {
                   setSelectedTrip(value);
-                  setActivities([]);
                   setDate("");
                   setActivity("");
                   setDestination("");
@@ -258,6 +310,7 @@ function Itinerary() {
             <CardContent>
               <form onSubmit={handleAddActivity}>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-end">
+
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
                       Date
@@ -345,6 +398,7 @@ function Itinerary() {
                       ? "Update Activity"
                       : "Add Activity"}
                   </button>
+
                 </div>
               </form>
             </CardContent>
@@ -388,7 +442,7 @@ function Itinerary() {
 
                   <TableBody>
                     {sortedActivities.map((item) => (
-                      <TableRow key={item.originalIndex}>
+                      <TableRow key={item.id}>
                         <TableCell className="p-4 text-sm text-slate-700">
                           <span className="flex items-center gap-2">
                             <CalendarDays
@@ -415,7 +469,12 @@ function Itinerary() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleEdit(item.originalIndex)
+                              handleEdit(
+                                activities.findIndex(
+                                  (activityItem) =>
+                                    activityItem.id === item.id
+                                )
+                              )
                             }
                             className="border border-blue-200 text-blue-600 px-4 py-2 rounded-full hover:bg-blue-600 hover:text-white flex items-center gap-2 text-sm"
                           >

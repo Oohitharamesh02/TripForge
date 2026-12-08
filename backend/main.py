@@ -7,9 +7,10 @@ from datetime import date
 from decimal import Decimal
 
 from database import SessionLocal
-from models import Trip
+from models import Trip, ItineraryActivity
 
 app = FastAPI()
+
 
 # CORS Configuration
 app.add_middleware(
@@ -17,7 +18,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://localhost:5174",
-        "http://localhost:5175"
+        "http://localhost:5175",
+        "http://localhost:5176"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -25,6 +27,7 @@ app.add_middleware(
 )
 
 
+# Database Connection
 def get_db():
     db = SessionLocal()
     try:
@@ -33,6 +36,7 @@ def get_db():
         db.close()
 
 
+# Trip Request Model
 class TripCreate(BaseModel):
     name: str
     destination: str
@@ -41,12 +45,21 @@ class TripCreate(BaseModel):
     budget: Decimal
 
 
+# Itinerary Activity Request Model
+class ItineraryActivityCreate(BaseModel):
+    trip_id: int
+    date: date
+    activity: str
+    destination: str
+
+
+# Home API
 @app.get("/")
 def home():
     return {"message": "Welcome to TripForge Backend"}
 
 
-# GET API - Fetch all trips from PostgreSQL
+# GET API - Fetch all trips
 @app.get("/trips")
 def get_trips(db: Session = Depends(get_db)):
     all_trips = db.query(Trip).all()
@@ -64,9 +77,12 @@ def get_trips(db: Session = Depends(get_db)):
     ]
 
 
-# POST API - Add a new trip
+# POST API - Create a new trip
 @app.post("/trips", status_code=201)
-def create_trip(trip: TripCreate, db: Session = Depends(get_db)):
+def create_trip(
+    trip: TripCreate,
+    db: Session = Depends(get_db)
+):
     new_trip = Trip(
         name=trip.name,
         destination=trip.destination,
@@ -125,3 +141,78 @@ def update_trip(
         "end_date": existing_trip.end_date,
         "budget": existing_trip.budget
     }
+
+
+# POST API - Save itinerary activity
+@app.post("/itinerary", status_code=201)
+def create_itinerary_activity(
+    activity: ItineraryActivityCreate,
+    db: Session = Depends(get_db)
+):
+    trip = db.query(Trip).filter(
+        Trip.id == activity.trip_id
+    ).first()
+
+    if trip is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Trip not found"
+        )
+
+    if activity.date < trip.start_date or activity.date > trip.end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Activity date must be within trip dates"
+        )
+
+    new_activity = ItineraryActivity(
+        trip_id=activity.trip_id,
+        date=activity.date,
+        activity=activity.activity,
+        destination=activity.destination
+    )
+
+    db.add(new_activity)
+    db.commit()
+    db.refresh(new_activity)
+
+    return {
+        "message": "Itinerary activity added successfully",
+        "id": new_activity.id,
+        "trip_id": new_activity.trip_id,
+        "date": new_activity.date,
+        "activity": new_activity.activity,
+        "destination": new_activity.destination
+    }
+
+
+# GET API - Fetch itinerary activities for a trip
+@app.get("/itinerary/{trip_id}")
+def get_itinerary_activities(
+    trip_id: int,
+    db: Session = Depends(get_db)
+):
+    trip = db.query(Trip).filter(
+        Trip.id == trip_id
+    ).first()
+
+    if trip is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Trip not found"
+        )
+
+    activities = db.query(ItineraryActivity).filter(
+        ItineraryActivity.trip_id == trip_id
+    ).all()
+
+    return [
+        {
+            "id": activity.id,
+            "trip_id": activity.trip_id,
+            "date": activity.date,
+            "activity": activity.activity,
+            "destination": activity.destination
+        }
+        for activity in activities
+    ]
