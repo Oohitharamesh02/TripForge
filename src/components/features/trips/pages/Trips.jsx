@@ -110,7 +110,7 @@ function Trips() {
                   </td>
 
                   <td className="p-4 text-sm text-slate-600">
-                    ₹{trip.budget}
+                    ₹{Number(trip.budget).toLocaleString("en-IN")}
                   </td>
 
                   <td className="p-4">
