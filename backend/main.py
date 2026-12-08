@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -10,12 +11,14 @@ from models import Trip
 
 app = FastAPI()
 
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-    "http://localhost:5174",
-    "http://localhost:5175"
-],
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -85,6 +88,7 @@ def create_trip(trip: TripCreate, db: Session = Depends(get_db)):
         "end_date": new_trip.end_date,
         "budget": new_trip.budget
     }
+
 
 # PUT API - Update an existing trip
 @app.put("/trips/{trip_id}")

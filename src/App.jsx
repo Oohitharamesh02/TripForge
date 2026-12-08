@@ -6,6 +6,7 @@ import Navbar from "./components/layout/Navbar";
 import Dashboard from "./components/features/dashboard/pages/Dashboard";
 import Trips from "./components/pages/Trips";
 import TripFormPage from "./components/pages/TripFormPage";
+import Itinerary from "./components/pages/Itinerary";
 
 function App() {
   return (
@@ -39,7 +40,7 @@ function App() {
 
             <Route
               path="/itinerary"
-              element={<Dashboard activePage="Itinerary" />}
+              element={<Itinerary />}
             />
 
             <Route
