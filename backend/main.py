@@ -1,5 +1,5 @@
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -11,12 +11,14 @@ from models import Trip
 
 app = FastAPI()
 
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-    "http://localhost:5174",
-    "http://localhost:5175"
-],
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -85,4 +87,41 @@ def create_trip(trip: TripCreate, db: Session = Depends(get_db)):
         "start_date": new_trip.start_date,
         "end_date": new_trip.end_date,
         "budget": new_trip.budget
+    }
+
+
+# PUT API - Update an existing trip
+@app.put("/trips/{trip_id}")
+def update_trip(
+    trip_id: int,
+    trip: TripCreate,
+    db: Session = Depends(get_db)
+):
+    existing_trip = db.query(Trip).filter(
+        Trip.id == trip_id
+    ).first()
+
+    if existing_trip is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Trip not found"
+        )
+
+    existing_trip.name = trip.name
+    existing_trip.destination = trip.destination
+    existing_trip.start_date = trip.start_date
+    existing_trip.end_date = trip.end_date
+    existing_trip.budget = trip.budget
+
+    db.commit()
+    db.refresh(existing_trip)
+
+    return {
+        "message": "Trip updated successfully",
+        "id": existing_trip.id,
+        "name": existing_trip.name,
+        "destination": existing_trip.destination,
+        "start_date": existing_trip.start_date,
+        "end_date": existing_trip.end_date,
+        "budget": existing_trip.budget
     }

@@ -1,14 +1,15 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { AddTrip } from "../../trips";
+import AddTrip from "../../trips/pages/AddTrip";
 
 function Dashboard({ activePage }) {
   const [trips, setTrips] = useState([]);
   const [showForm, setShowForm] = useState(false);
 
   const fetchTrips = () => {
-    axios.get("http://127.0.0.1:8000/trips")
+    axios
+      .get("http://127.0.0.1:8000/trips")
       .then((response) => {
         setTrips(response.data);
       })

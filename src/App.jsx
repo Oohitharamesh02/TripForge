@@ -4,7 +4,9 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Sidebar from "./components/layout/Sidebar";
 import Navbar from "./components/layout/Navbar";
 import Dashboard from "./components/features/dashboard/pages/Dashboard";
-import Trips from "./components/pages/Trips";
+import Trips from "./components/features/trips/pages/Trips";
+import TripFormPage from "./components/features/trips/pages/TripFormPage";
+import Itinerary from "./components/features/trips/pages/Itinerary";
 
 function App() {
   return (
@@ -27,8 +29,18 @@ function App() {
             />
 
             <Route
+              path="/trips/add"
+              element={<TripFormPage />}
+            />
+
+            <Route
+              path="/trips/:tripId/edit"
+              element={<TripFormPage />}
+            />
+
+            <Route
               path="/itinerary"
-              element={<Dashboard activePage="Itinerary" />}
+              element={<Itinerary />}
             />
 
             <Route
