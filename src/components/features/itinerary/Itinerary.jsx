@@ -40,7 +40,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import DatePicker from "@/components/ui/date-picker";
-import itinerarySchema from "../schema/itinerarySchema";
+
+// Updated schema import path
+import itinerarySchema from "../trips/schema/itinerarySchema";
 
 function Itinerary() {
   const [trips, setTrips] = useState([]);
