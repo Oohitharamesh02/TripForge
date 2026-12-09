@@ -17,7 +17,10 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://localhost:5174",
-        "http://localhost:5175"
+        "http://localhost:5175",
+        "http://localhost:5176",
+        "http://localhost:5177",
+        "http://localhost:5178"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -46,7 +49,7 @@ def home():
     return {"message": "Welcome to TripForge Backend"}
 
 
-# GET API - Fetch all trips from PostgreSQL
+# GET API - Fetch all trips
 @app.get("/trips")
 def get_trips(db: Session = Depends(get_db)):
     all_trips = db.query(Trip).all()
