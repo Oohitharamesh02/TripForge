@@ -6,7 +6,7 @@ import Navbar from "./components/layout/Navbar";
 import Dashboard from "./components/features/dashboard/pages/Dashboard";
 import Trips from "./components/features/trips/pages/Trips";
 import TripFormPage from "./components/features/trips/pages/TripFormPage";
-import Itinerary from "./components/features/trips/pages/Itinerary";
+import Itinerary from "./components/features/itinerary/Itinerary";
 
 function App() {
   return (

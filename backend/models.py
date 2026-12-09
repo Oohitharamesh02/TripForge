@@ -1,6 +1,7 @@
 
-from sqlalchemy import Column, Integer, String, Date, Numeric
+from sqlalchemy import Column, Integer, String, Date, Numeric, ForeignKey
 from database import Base
+
 
 class Trip(Base):
     __tablename__ = "trips"
@@ -11,3 +12,13 @@ class Trip(Base):
     start_date = Column(Date, nullable=False)
     end_date = Column(Date, nullable=False)
     budget = Column(Numeric(10, 2), nullable=False)
+
+
+class ItineraryActivity(Base):
+    __tablename__ = "itinerary_activities"
+
+    id = Column(Integer, primary_key=True, index=True)
+    trip_id = Column(Integer, ForeignKey("trips.id"), nullable=False)
+    date = Column(Date, nullable=False)
+    activity = Column(String, nullable=False)
+    destination = Column(String, nullable=False)

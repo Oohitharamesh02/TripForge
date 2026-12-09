@@ -45,7 +45,7 @@ function Trips() {
           onClick={() => navigate("/trips/add")}
           className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
         >
-          + Add Trip
+           Add Trip
         </button>
       </div>
 
