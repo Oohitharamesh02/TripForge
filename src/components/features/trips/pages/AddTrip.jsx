@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
 
@@ -11,7 +13,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 
-import tripSchema from "../schema";
+import tripSchema from "../schema/schema";
 
 import { Input } from "../../../ui/input";
 import { Label } from "../../../ui/label";
@@ -29,18 +31,28 @@ function AddTrip() {
 
   const [selectedTrip, setSelectedTrip] = useState(null);
   const [loading, setLoading] = useState(Boolean(tripId));
+  const [message, setMessage] = useState("");
 
-  const [formData, setFormData] = useState({
-    name: "",
-    destination: "",
-    budget: "",
-    startDate: undefined,
-    endDate: undefined,
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: yupResolver(tripSchema),
+    defaultValues: {
+      name: "",
+      destination: "",
+      budget: "",
+      startDate: undefined,
+      endDate: undefined,
+    },
   });
 
-  const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const startDate = watch("startDate");
+  const endDate = watch("endDate");
 
   // Fetch trip details when editing
   useEffect(() => {
@@ -71,7 +83,7 @@ function AddTrip() {
   // Fill form with existing trip details
   useEffect(() => {
     if (selectedTrip) {
-      setFormData({
+      reset({
         name: selectedTrip.name || "",
         destination: selectedTrip.destination || "",
         budget: String(selectedTrip.budget || ""),
@@ -83,35 +95,19 @@ function AddTrip() {
           : undefined,
       });
     }
-  }, [selectedTrip]);
+  }, [selectedTrip, reset]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // Submit trip details
+  const onSubmit = async (data) => {
     setMessage("");
 
     try {
-      await tripSchema.validate(formData, {
-        abortEarly: false,
-      });
-
-      setErrors({});
-      setIsSubmitting(true);
-
       const tripData = {
-        name: formData.name.trim(),
-        destination: formData.destination.trim(),
-        start_date: format(formData.startDate, "yyyy-MM-dd"),
-        end_date: format(formData.endDate, "yyyy-MM-dd"),
-        budget: Number(formData.budget),
+        name: data.name.trim(),
+        destination: data.destination.trim(),
+        start_date: format(data.startDate, "yyyy-MM-dd"),
+        end_date: format(data.endDate, "yyyy-MM-dd"),
+        budget: Number(data.budget),
       };
 
       if (selectedTrip) {
@@ -132,25 +128,13 @@ function AddTrip() {
 
       navigate("/trips");
     } catch (error) {
-      if (error.name === "ValidationError") {
-        const validationErrors = {};
+      console.log("Error details:", error);
 
-        error.inner.forEach((item) => {
-          validationErrors[item.path] = item.message;
-        });
-
-        setErrors(validationErrors);
-      } else {
-        console.log("Error details:", error);
-
-        setMessage(
-          error.response?.data?.detail
-            ? JSON.stringify(error.response.data.detail)
-            : error.message
-        );
-      }
-    } finally {
-      setIsSubmitting(false);
+      setMessage(
+        error.response?.data?.detail
+          ? JSON.stringify(error.response.data.detail)
+          : error.message
+      );
     }
   };
 
@@ -161,18 +145,18 @@ function AddTrip() {
   return (
     <div className="p-6">
       <div className="flex justify-end mb-4">
-        <button
+        <Button
           type="submit"
           form="add-trip-form"
           disabled={isSubmitting}
-          className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
+          className="bg-blue-600 text-white hover:bg-blue-700"
         >
           {isSubmitting
             ? "Saving..."
             : selectedTrip
               ? "Update Trip"
               : "Add Trip"}
-        </button>
+        </Button>
       </div>
 
       <div className="w-full">
@@ -181,7 +165,7 @@ function AddTrip() {
         </h2>
 
         <div className="w-full border border-slate-200 rounded-xl p-8 bg-white shadow-sm">
-          <form id="add-trip-form" onSubmit={handleSubmit}>
+          <form id="add-trip-form" onSubmit={handleSubmit(onSubmit)}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-x-7 gap-y-8">
 
               {/* Trip Name */}
@@ -192,15 +176,15 @@ function AddTrip() {
                 </Label>
 
                 <Input
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
+                  {...register("name")}
                   placeholder="Enter trip name"
                   className="h-12 text-sm"
                 />
 
                 {errors.name && (
-                  <p className="text-sm text-red-500">{errors.name}</p>
+                  <p className="text-sm text-red-500">
+                    {errors.name.message}
+                  </p>
                 )}
               </div>
 
@@ -212,15 +196,15 @@ function AddTrip() {
                 </Label>
 
                 <Input
-                  name="destination"
-                  value={formData.destination}
-                  onChange={handleChange}
+                  {...register("destination")}
                   placeholder="Enter destination"
                   className="h-12 text-sm"
                 />
 
                 {errors.destination && (
-                  <p className="text-sm text-red-500">{errors.destination}</p>
+                  <p className="text-sm text-red-500">
+                    {errors.destination.message}
+                  </p>
                 )}
               </div>
 
@@ -232,16 +216,16 @@ function AddTrip() {
                 </Label>
 
                 <Input
-                  name="budget"
                   type="number"
-                  value={formData.budget}
-                  onChange={handleChange}
+                  {...register("budget")}
                   placeholder="Enter budget"
                   className="h-12 text-sm"
                 />
 
                 {errors.budget && (
-                  <p className="text-sm text-red-500">{errors.budget}</p>
+                  <p className="text-sm text-red-500">
+                    {errors.budget.message}
+                  </p>
                 )}
               </div>
 
@@ -260,9 +244,9 @@ function AddTrip() {
                         variant="outline"
                         className="w-full h-12 justify-between"
                       >
-                        {formData.startDate ? (
+                        {startDate ? (
                           <span className="text-sm font-normal text-foreground">
-                            {format(formData.startDate, "PPP")}
+                            {format(startDate, "PPP")}
                           </span>
                         ) : (
                           <span className="text-sm font-normal text-muted-foreground">
@@ -283,11 +267,11 @@ function AddTrip() {
                     <Calendar
                       mode="single"
                       captionLayout="dropdown"
-                      selected={formData.startDate}
+                      selected={startDate}
                       onSelect={(date) =>
-                        setFormData({
-                          ...formData,
-                          startDate: date,
+                        setValue("startDate", date, {
+                          shouldValidate: true,
+                          shouldDirty: true,
                         })
                       }
                       className="w-full p-1 [--cell-size:--spacing(9)]"
@@ -296,7 +280,9 @@ function AddTrip() {
                 </Popover>
 
                 {errors.startDate && (
-                  <p className="text-sm text-red-500">{errors.startDate}</p>
+                  <p className="text-sm text-red-500">
+                    {errors.startDate.message}
+                  </p>
                 )}
               </div>
 
@@ -315,9 +301,9 @@ function AddTrip() {
                         variant="outline"
                         className="w-full h-12 justify-between"
                       >
-                        {formData.endDate ? (
+                        {endDate ? (
                           <span className="text-sm font-normal text-foreground">
-                            {format(formData.endDate, "PPP")}
+                            {format(endDate, "PPP")}
                           </span>
                         ) : (
                           <span className="text-sm font-normal text-muted-foreground">
@@ -338,11 +324,11 @@ function AddTrip() {
                     <Calendar
                       mode="single"
                       captionLayout="dropdown"
-                      selected={formData.endDate}
+                      selected={endDate}
                       onSelect={(date) =>
-                        setFormData({
-                          ...formData,
-                          endDate: date,
+                        setValue("endDate", date, {
+                          shouldValidate: true,
+                          shouldDirty: true,
                         })
                       }
                       className="w-full p-1 [--cell-size:--spacing(9)]"
@@ -351,7 +337,9 @@ function AddTrip() {
                 </Popover>
 
                 {errors.endDate && (
-                  <p className="text-sm text-red-500">{errors.endDate}</p>
+                  <p className="text-sm text-red-500">
+                    {errors.endDate.message}
+                  </p>
                 )}
               </div>
 

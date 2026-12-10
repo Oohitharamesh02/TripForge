@@ -46,9 +46,16 @@ class TripCreate(BaseModel):
     budget: Decimal
 
 
-# Itinerary Schema
+# Itinerary Create Schema
 class ItineraryCreate(BaseModel):
     trip_id: int
+    date: date
+    activity: str
+    destination: str
+
+
+# Itinerary Update Schema
+class ItineraryUpdate(BaseModel):
     date: date
     activity: str
     destination: str
@@ -208,3 +215,37 @@ def get_itinerary(
         }
         for activity in activities
     ]
+
+
+# PUT API - Update an existing itinerary activity
+@app.put("/itinerary/{activity_id}")
+def update_itinerary(
+    activity_id: int,
+    activity: ItineraryUpdate,
+    db: Session = Depends(get_db)
+):
+    existing_activity = db.query(ItineraryActivity).filter(
+        ItineraryActivity.id == activity_id
+    ).first()
+
+    if existing_activity is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Itinerary activity not found"
+        )
+
+    existing_activity.date = activity.date
+    existing_activity.activity = activity.activity
+    existing_activity.destination = activity.destination
+
+    db.commit()
+    db.refresh(existing_activity)
+
+    return {
+        "message": "Itinerary activity updated successfully",
+        "id": existing_activity.id,
+        "trip_id": existing_activity.trip_id,
+        "date": existing_activity.date,
+        "activity": existing_activity.activity,
+        "destination": existing_activity.destination
+    }
