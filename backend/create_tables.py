@@ -1,7 +1,7 @@
 
 from database import engine, Base
-from models import Trip
+from models import Trip, ItineraryActivity
 
 Base.metadata.create_all(bind=engine)
 
-print("Trips table created successfully!")
+print("Trips and Itinerary tables created successfully!")

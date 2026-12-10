@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
+
 import {
   MapPin,
   CalendarDays,
@@ -35,19 +36,28 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
 import DatePicker from "@/components/ui/date-picker";
-import itinerarySchema from "../schema/itinerarySchema";
+
+// Updated schema import path
+import itinerarySchema from "../trips/schema/itinerarySchema";
 
 function Itinerary() {
   const [trips, setTrips] = useState([]);
   const [selectedTrip, setSelectedTrip] = useState("");
   const [activities, setActivities] = useState([]);
+
   const [date, setDate] = useState("");
   const [activity, setActivity] = useState("");
   const [destination, setDestination] = useState("");
+
   const [editingIndex, setEditingIndex] = useState(null);
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
 
+  // Fetch all trips
   useEffect(() => {
     axios
       .get("http://127.0.0.1:8000/trips")
@@ -67,6 +77,30 @@ function Itinerary() {
     (trip) => trip.id === Number(selectedTrip)
   );
 
+  // Fetch itinerary activities for selected trip
+  useEffect(() => {
+    if (!selectedTrip) {
+      setActivities([]);
+      return;
+    }
+
+    setLoading(true);
+
+    axios
+      .get(`http://127.0.0.1:8000/itinerary/${selectedTrip}`)
+      .then((response) => {
+        setActivities(response.data);
+      })
+      .catch((error) => {
+        console.log("Error fetching itinerary:", error);
+        setActivities([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [selectedTrip]);
+
+  // Add or update activity
   const handleAddActivity = async (e) => {
     e.preventDefault();
 
@@ -94,6 +128,7 @@ function Itinerary() {
     }
 
     if (
+      !currentTrip ||
       date < currentTrip.start_date ||
       date > currentTrip.end_date
     ) {
@@ -109,30 +144,51 @@ function Itinerary() {
       destination: destination.trim(),
     };
 
-    if (editingIndex !== null) {
-      setActivities((previous) =>
-        previous.map((item, index) =>
-          index === editingIndex ? activityData : item
-        )
-      );
+    try {
+      if (editingIndex !== null) {
+        // Update activity in the current frontend list
+        setActivities((previous) =>
+          previous.map((item, index) =>
+            index === editingIndex
+              ? { ...item, ...activityData }
+              : item
+          )
+        );
 
-      setEditingIndex(null);
-    } else {
-      setActivities((previous) => [...previous, activityData]);
+        setEditingIndex(null);
+      } else {
+        // Save activity using POST API
+        await axios.post("http://127.0.0.1:8000/itinerary", {
+          trip_id: Number(selectedTrip),
+          ...activityData,
+        });
+
+        // Fetch updated activities using GET API
+        const response = await axios.get(
+          `http://127.0.0.1:8000/itinerary/${selectedTrip}`
+        );
+
+        setActivities(response.data);
+      }
+
+      setDate("");
+      setActivity("");
+      setDestination("");
+      setErrors({});
+    } catch (error) {
+      console.log("Error saving activity:", error);
+      alert("Unable to save activity. Please try again.");
     }
-
-    setDate("");
-    setActivity("");
-    setDestination("");
-    setErrors({});
   };
 
+  // Edit activity
   const handleEdit = (index) => {
     const item = activities[index];
 
     setDate(item.date);
     setActivity(item.activity);
     setDestination(item.destination);
+
     setEditingIndex(index);
     setErrors({});
   };
@@ -146,18 +202,17 @@ function Itinerary() {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Page Heading */}
-      <Card>
-        <CardContent className="p-6">
-          <h1 className="text-3xl font-bold text-slate-900">
-            Itinerary
-          </h1>
 
-          <p className="text-slate-500 mt-1">
-            Plan your trip activities
-          </p>
-        </CardContent>
-      </Card>
+      {/* Page Heading */}
+      <div className="pb-5 border-b border-slate-200">
+        <h1 className="text-3xl font-bold text-slate-900">
+          Itinerary
+        </h1>
+
+        <p className="text-slate-500 mt-1">
+          Plan your trip activities
+        </p>
+      </div>
 
       {trips.length === 0 ? (
         <Card>
@@ -170,46 +225,53 @@ function Itinerary() {
       ) : (
         <>
           {/* Select Trip */}
-          <Card className="bg-blue-50 border-blue-100">
-            <CardContent className="p-6">
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Select Trip
-              </label>
+          <div className="space-y-3">
+            <label className="block text-sm font-semibold text-slate-700">
+              Select Trip
+            </label>
 
-              <Select
-                value={selectedTrip}
-                onValueChange={(value) => {
-                  setSelectedTrip(value);
-                  setActivities([]);
-                  setDate("");
-                  setActivity("");
-                  setDestination("");
-                  setEditingIndex(null);
-                  setErrors({});
-                }}
-              >
-                <SelectTrigger className="w-full md:w-1/2 h-12 bg-white">
-                  <SelectValue>
-                    {currentTrip?.name || "Select a trip"}
-                  </SelectValue>
-                </SelectTrigger>
+            <Select
+              value={selectedTrip}
+              onValueChange={(value) => {
+                setSelectedTrip(value);
+                setDate("");
+                setActivity("");
+                setDestination("");
+                setEditingIndex(null);
+                setErrors({});
+              }}
+            >
+              <SelectTrigger className="w-full md:w-[340px] h-16 bg-white text-base">
+                <Plane className="h-5 w-5 text-blue-600 mr-2" />
 
-                <SelectContent>
-                  {trips.map((trip) => (
-                    <SelectItem
-                      key={trip.id}
-                      value={String(trip.id)}
-                    >
-                      {trip.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <SelectValue placeholder="Select a trip">
+                  {currentTrip?.name || "Select a trip"}
+                </SelectValue>
+              </SelectTrigger>
 
-              {currentTrip && (
-                <div className="flex flex-wrap items-center gap-5 mt-5">
+              <SelectContent>
+                {trips.map((trip) => (
+                  <SelectItem
+                    key={trip.id}
+                    value={String(trip.id)}
+                  >
+                    {trip.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Selected Trip Details */}
+          {currentTrip && (
+            <Card className="bg-blue-50 border-blue-100">
+              <CardContent className="p-6">
+                <div className="flex flex-wrap items-center gap-5">
                   <div className="bg-blue-100 p-3 rounded-full">
-                    <Plane size={28} className="text-blue-600" />
+                    <Plane
+                      size={28}
+                      className="text-blue-600"
+                    />
                   </div>
 
                   <div>
@@ -241,9 +303,9 @@ function Itinerary() {
                     </div>
                   </div>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Add Activity */}
           <Card>
@@ -258,6 +320,8 @@ function Itinerary() {
             <CardContent>
               <form onSubmit={handleAddActivity}>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-end">
+
+                  {/* Date */}
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
                       Date
@@ -283,12 +347,13 @@ function Itinerary() {
                     )}
                   </div>
 
+                  {/* Activity */}
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
                       Activity
                     </label>
 
-                    <input
+                    <Input
                       type="text"
                       placeholder="Enter activity name"
                       value={activity}
@@ -299,7 +364,7 @@ function Itinerary() {
                           activity: "",
                         }));
                       }}
-                      className="w-full border border-slate-300 rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500"
+                      className="h-12"
                     />
 
                     {errors.activity && (
@@ -309,12 +374,13 @@ function Itinerary() {
                     )}
                   </div>
 
+                  {/* Destination */}
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
                       Destination
                     </label>
 
-                    <input
+                    <Input
                       type="text"
                       placeholder="Enter destination"
                       value={destination}
@@ -325,7 +391,7 @@ function Itinerary() {
                           destination: "",
                         }));
                       }}
-                      className="w-full border border-slate-300 rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500"
+                      className="h-12"
                     />
 
                     {errors.destination && (
@@ -335,16 +401,18 @@ function Itinerary() {
                     )}
                   </div>
 
-                  <button
+                  {/* Add Button */}
+                  <Button
                     type="submit"
-                    className="w-full bg-blue-600 text-white px-5 py-3 rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2 font-medium"
+                    className="w-full h-12 bg-blue-600 hover:bg-blue-700"
                   >
                     <Plus size={19} />
 
                     {editingIndex !== null
                       ? "Update Activity"
                       : "Add Activity"}
-                  </button>
+                  </Button>
+
                 </div>
               </form>
             </CardContent>
@@ -360,7 +428,11 @@ function Itinerary() {
             </CardHeader>
 
             <CardContent>
-              {sortedActivities.length === 0 ? (
+              {loading ? (
+                <p className="text-slate-500 text-sm py-5">
+                  Loading activities...
+                </p>
+              ) : sortedActivities.length === 0 ? (
                 <p className="text-slate-500 text-sm py-5">
                   No activities added yet. Start planning your trip!
                 </p>
@@ -388,7 +460,7 @@ function Itinerary() {
 
                   <TableBody>
                     {sortedActivities.map((item) => (
-                      <TableRow key={item.originalIndex}>
+                      <TableRow key={item.id ?? item.originalIndex}>
                         <TableCell className="p-4 text-sm text-slate-700">
                           <span className="flex items-center gap-2">
                             <CalendarDays
@@ -412,16 +484,17 @@ function Itinerary() {
                         </TableCell>
 
                         <TableCell className="p-4">
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
                             onClick={() =>
                               handleEdit(item.originalIndex)
                             }
-                            className="border border-blue-200 text-blue-600 px-4 py-2 rounded-full hover:bg-blue-600 hover:text-white flex items-center gap-2 text-sm"
+                            className="border-blue-200 text-blue-600 hover:bg-blue-600 hover:text-white"
                           >
                             <Pencil size={15} />
                             Edit
-                          </button>
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
