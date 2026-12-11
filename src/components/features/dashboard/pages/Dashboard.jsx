@@ -3,13 +3,15 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import AddTrip from "../../trips/pages/AddTrip";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function Dashboard({ activePage }) {
   const [trips, setTrips] = useState([]);
   const [showForm, setShowForm] = useState(false);
 
   const fetchTrips = () => {
     axios
-      .get("http://127.0.0.1:8000/trips")
+      .get(`${API_URL}/trips`)
       .then((response) => {
         setTrips(response.data);
       })

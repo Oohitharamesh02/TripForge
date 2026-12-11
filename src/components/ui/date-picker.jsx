@@ -20,7 +20,7 @@ function DatePicker({ value, onChange, min, max }) {
           <Button
             type="button"
             variant="outline"
-            className="w-full justify-start text-left font-normal"
+            className="w-full h-12 justify-start text-left font-normal"
           >
             <CalendarDays className="mr-2 h-4 w-4" />
             {selectedDate ? format(selectedDate, "dd-MM-yyyy") : "Select date"}

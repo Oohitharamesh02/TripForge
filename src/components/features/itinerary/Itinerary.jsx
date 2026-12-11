@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -44,6 +44,8 @@ import DatePicker from "@/components/ui/date-picker";
 
 import itinerarySchema from "../trips/schema/itinerarySchema";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function Itinerary() {
   const [trips, setTrips] = useState([]);
   const [selectedTrip, setSelectedTrip] = useState("");
@@ -52,10 +54,10 @@ function Itinerary() {
   const [loading, setLoading] = useState(false);
 
   const {
+    control,
     register,
     handleSubmit,
     setValue,
-    watch,
     reset,
     setError,
     clearErrors,
@@ -69,12 +71,15 @@ function Itinerary() {
     },
   });
 
-  const selectedDate = watch("date");
+  const selectedDate = useWatch({
+    control,
+    name: "date",
+  });
 
   // Fetch all trips
   useEffect(() => {
     axios
-      .get("http://127.0.0.1:8000/trips")
+      .get(`${API_URL}/trips`)
       .then((response) => {
         setTrips(response.data);
 
@@ -101,7 +106,7 @@ function Itinerary() {
     setLoading(true);
 
     axios
-      .get(`http://127.0.0.1:8000/itinerary/${selectedTrip}`)
+      .get(`${API_URL}/itinerary/${selectedTrip}`)
       .then((response) => {
         setActivities(response.data);
       })
@@ -118,7 +123,6 @@ function Itinerary() {
   const handleAddActivity = async (data) => {
     clearErrors();
 
-    // Check whether the selected date is within trip dates
     if (
       !currentTrip ||
       data.date < currentTrip.start_date ||
@@ -140,29 +144,25 @@ function Itinerary() {
 
     try {
       if (editingActivityId !== null) {
-        // Update activity using PUT API
         await axios.put(
-          `http://127.0.0.1:8000/itinerary/${editingActivityId}`,
+          `${API_URL}/itinerary/${editingActivityId}`,
           activityData
         );
 
-        // Fetch updated activities from backend
         const response = await axios.get(
-          `http://127.0.0.1:8000/itinerary/${selectedTrip}`
+          `${API_URL}/itinerary/${selectedTrip}`
         );
 
         setActivities(response.data);
         setEditingActivityId(null);
       } else {
-        // Save new activity using POST API
-        await axios.post("http://127.0.0.1:8000/itinerary", {
+        await axios.post(`${API_URL}/itinerary`, {
           trip_id: Number(selectedTrip),
           ...activityData,
         });
 
-        // Fetch updated activities from backend
         const response = await axios.get(
-          `http://127.0.0.1:8000/itinerary/${selectedTrip}`
+          `${API_URL}/itinerary/${selectedTrip}`
         );
 
         setActivities(response.data);
@@ -202,7 +202,6 @@ function Itinerary() {
 
   return (
     <div className="p-6 space-y-6">
-
       {/* Page Heading */}
       <div className="pb-5 border-b border-slate-200">
         <h1 className="text-3xl font-bold text-slate-900">
@@ -322,7 +321,6 @@ function Itinerary() {
             <CardContent>
               <form onSubmit={handleSubmit(handleAddActivity)}>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-end">
-
                   {/* Date */}
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -359,13 +357,8 @@ function Itinerary() {
                       placeholder="Enter activity name"
                       {...register("activity")}
                       className="h-12"
+                      error={errors.activity?.message}
                     />
-
-                    {errors.activity && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.activity.message}
-                      </p>
-                    )}
                   </div>
 
                   {/* Destination */}
@@ -379,13 +372,8 @@ function Itinerary() {
                       placeholder="Enter destination"
                       {...register("destination")}
                       className="h-12"
+                      error={errors.destination?.message}
                     />
-
-                    {errors.destination && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.destination.message}
-                      </p>
-                    )}
                   </div>
 
                   {/* Add or Update Button */}
@@ -402,7 +390,6 @@ function Itinerary() {
                         ? "Update Activity"
                         : "Add Activity"}
                   </Button>
-
                 </div>
               </form>
             </CardContent>

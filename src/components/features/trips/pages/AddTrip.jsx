@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
@@ -25,6 +25,8 @@ import {
 } from "../../../ui/popover";
 import { Button } from "../../../ui/button";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function AddTrip() {
   const { tripId } = useParams();
   const navigate = useNavigate();
@@ -37,7 +39,7 @@ function AddTrip() {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     reset,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -51,14 +53,16 @@ function AddTrip() {
     },
   });
 
-  const startDate = watch("startDate");
-  const endDate = watch("endDate");
+  const startDate = useWatch({ control, name: "startDate" });
+  const endDate = useWatch({ control, name: "endDate" });
+
+  const destinationField = register("destination");
 
   // Fetch trip details when editing
   useEffect(() => {
     if (tripId) {
       axios
-        .get("http://127.0.0.1:8000/trips")
+        .get(`${API_URL}/trips`)
         .then((response) => {
           const trip = response.data.find(
             (item) => item.id === Number(tripId)
@@ -112,16 +116,13 @@ function AddTrip() {
 
       if (selectedTrip) {
         await axios.put(
-          `http://127.0.0.1:8000/trips/${selectedTrip.id}`,
+          `${API_URL}/trips/${selectedTrip.id}`,
           tripData
         );
 
         setMessage("Trip updated successfully!");
       } else {
-        await axios.post(
-          "http://127.0.0.1:8000/trips",
-          tripData
-        );
+        await axios.post(`${API_URL}/trips`, tripData);
 
         setMessage("Trip added successfully!");
       }
@@ -179,13 +180,8 @@ function AddTrip() {
                   {...register("name")}
                   placeholder="Enter trip name"
                   className="h-12 text-sm"
+                  error={errors.name?.message}
                 />
-
-                {errors.name && (
-                  <p className="text-sm text-red-500">
-                    {errors.name.message}
-                  </p>
-                )}
               </div>
 
               {/* Destination */}
@@ -196,16 +192,14 @@ function AddTrip() {
                 </Label>
 
                 <Input
-                  {...register("destination")}
+                  {...destinationField}
+                  onChange={(event) => {
+                    destinationField.onChange(event);
+                  }}
                   placeholder="Enter destination"
                   className="h-12 text-sm"
+                  error={errors.destination?.message}
                 />
-
-                {errors.destination && (
-                  <p className="text-sm text-red-500">
-                    {errors.destination.message}
-                  </p>
-                )}
               </div>
 
               {/* Budget */}
@@ -220,13 +214,8 @@ function AddTrip() {
                   {...register("budget")}
                   placeholder="Enter budget"
                   className="h-12 text-sm"
+                  error={errors.budget?.message}
                 />
-
-                {errors.budget && (
-                  <p className="text-sm text-red-500">
-                    {errors.budget.message}
-                  </p>
-                )}
               </div>
 
               {/* Start Date */}
