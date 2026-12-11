@@ -1,5 +1,8 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useForm, useWatch } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
 
@@ -10,7 +13,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 
-import tripSchema from "../schema";
+import tripSchema from "../schema/schema";
 
 import { Input } from "../../../ui/input";
 import { Label } from "../../../ui/label";
@@ -22,289 +25,329 @@ import {
 } from "../../../ui/popover";
 import { Button } from "../../../ui/button";
 
-function AddTrip({ onTripAdded, selectedTrip }) {
-  const [formData, setFormData] = useState({
-    name: selectedTrip?.name || "",
-    destination: selectedTrip?.destination || "",
-    budget: selectedTrip ? String(selectedTrip.budget) : "",
-    startDate: selectedTrip?.start_date
-      ? parseISO(selectedTrip.start_date)
-      : undefined,
-    endDate: selectedTrip?.end_date
-      ? parseISO(selectedTrip.end_date)
-      : undefined,
+const API_URL = import.meta.env.VITE_API_URL;
+
+function AddTrip() {
+  const { tripId } = useParams();
+  const navigate = useNavigate();
+
+  const [selectedTrip, setSelectedTrip] = useState(null);
+  const [loading, setLoading] = useState(Boolean(tripId));
+  const [message, setMessage] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    control,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: yupResolver(tripSchema),
+    defaultValues: {
+      name: "",
+      destination: "",
+      budget: "",
+      startDate: undefined,
+      endDate: undefined,
+    },
   });
 
-  const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const startDate = useWatch({ control, name: "startDate" });
+  const endDate = useWatch({ control, name: "endDate" });
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const destinationField = register("destination");
 
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
-  };
+  // Fetch trip details when editing
+  useEffect(() => {
+    if (tripId) {
+      axios
+        .get(`${API_URL}/trips`)
+        .then((response) => {
+          const trip = response.data.find(
+            (item) => item.id === Number(tripId)
+          );
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+          if (trip) {
+            setSelectedTrip(trip);
+          } else {
+            navigate("/trips");
+          }
+        })
+        .catch((error) => {
+          console.log("Error fetching trip:", error);
+          navigate("/trips");
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    }
+  }, [tripId, navigate]);
+
+  // Fill form with existing trip details
+  useEffect(() => {
+    if (selectedTrip) {
+      reset({
+        name: selectedTrip.name || "",
+        destination: selectedTrip.destination || "",
+        budget: String(selectedTrip.budget || ""),
+        startDate: selectedTrip.start_date
+          ? parseISO(selectedTrip.start_date)
+          : undefined,
+        endDate: selectedTrip.end_date
+          ? parseISO(selectedTrip.end_date)
+          : undefined,
+      });
+    }
+  }, [selectedTrip, reset]);
+
+  // Submit trip details
+  const onSubmit = async (data) => {
     setMessage("");
 
     try {
-      await tripSchema.validate(formData, {
-        abortEarly: false,
-      });
-
-      setErrors({});
-      setIsSubmitting(true);
-
       const tripData = {
-        name: formData.name.trim(),
-        destination: formData.destination.trim(),
-        start_date: format(formData.startDate, "yyyy-MM-dd"),
-        end_date: format(formData.endDate, "yyyy-MM-dd"),
-        budget: Number(formData.budget),
+        name: data.name.trim(),
+        destination: data.destination.trim(),
+        start_date: format(data.startDate, "yyyy-MM-dd"),
+        end_date: format(data.endDate, "yyyy-MM-dd"),
+        budget: Number(data.budget),
       };
 
       if (selectedTrip) {
         await axios.put(
-          `http://127.0.0.1:8000/trips/${selectedTrip.id}`,
+          `${API_URL}/trips/${selectedTrip.id}`,
           tripData
         );
 
         setMessage("Trip updated successfully!");
       } else {
-        await axios.post(
-          "http://127.0.0.1:8000/trips",
-          tripData
-        );
+        await axios.post(`${API_URL}/trips`, tripData);
 
         setMessage("Trip added successfully!");
       }
 
-      if (onTripAdded) {
-        onTripAdded();
-      }
+      navigate("/trips");
     } catch (error) {
-      if (error.name === "ValidationError") {
-        const validationErrors = {};
+      console.log("Error details:", error);
 
-        error.inner.forEach((item) => {
-          validationErrors[item.path] = item.message;
-        });
-
-        setErrors(validationErrors);
-      } else {
-        console.log("Error details:", error);
-
-        setMessage(
-          error.response?.data?.detail
-            ? JSON.stringify(error.response.data.detail)
-            : error.message
-        );
-      }
-    } finally {
-      setIsSubmitting(false);
+      setMessage(
+        error.response?.data?.detail
+          ? JSON.stringify(error.response.data.detail)
+          : error.message
+      );
     }
   };
 
+  if (loading) {
+    return <p className="p-6">Loading trip details...</p>;
+  }
+
   return (
-    <div className="w-full">
-      <h2 className="text-2xl font-bold text-black mb-4">
-        {selectedTrip ? "Edit Trip Details" : "Add New Trip"}
-      </h2>
+    <div className="p-6">
+      <div className="w-full">
+        {/* Heading and Button */}
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-2xl font-bold text-black">
+            {selectedTrip ? "Edit Trip Details" : "Add New Trip"}
+          </h2>
 
-      <div className="w-full border border-slate-200 rounded-xl p-8 bg-white shadow-sm">
-        <form id="add-trip-form" onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-7 gap-y-8">
+          <Button
+            type="submit"
+            form="add-trip-form"
+            disabled={isSubmitting}
+            className="h-11 px-6 bg-blue-600 text-base text-white hover:bg-blue-700"
+          >
+            {isSubmitting
+              ? "Saving..."
+              : selectedTrip
+                ? "Update Trip"
+                : "Add Trip"}
+          </Button>
+        </div>
 
-            {/* Trip Name */}
-            <div className="space-y-3">
-              <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
-                <Plane size={21} className="text-blue-600" />
-                Trip Name
-              </Label>
+        <div className="w-full border border-slate-200 rounded-xl p-8 bg-white shadow-sm">
+          <form id="add-trip-form" onSubmit={handleSubmit(onSubmit)}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-7 gap-y-8">
 
-              <Input
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="Enter trip name"
-                className="h-12 text-sm"
-              />
+              {/* Trip Name */}
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+                  <Plane size={21} className="text-blue-600" />
+                  Trip Name
+                </Label>
 
-              {errors.name && (
-                <p className="text-sm text-red-500">{errors.name}</p>
-              )}
-            </div>
-
-            {/* Destination */}
-            <div className="space-y-3">
-              <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
-                <MapPin size={21} className="text-blue-600" />
-                Destination
-              </Label>
-
-              <Input
-                name="destination"
-                value={formData.destination}
-                onChange={handleChange}
-                placeholder="Enter destination"
-                className="h-12 text-sm"
-              />
-
-              {errors.destination && (
-                <p className="text-sm text-red-500">{errors.destination}</p>
-              )}
-            </div>
-
-            {/* Budget */}
-            <div className="space-y-3">
-              <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
-                <Wallet size={21} className="text-blue-600" />
-                Budget
-              </Label>
-
-              <Input
-                name="budget"
-                type="number"
-                value={formData.budget}
-                onChange={handleChange}
-                placeholder="Enter budget"
-                className="h-12 text-sm"
-              />
-
-              {errors.budget && (
-                <p className="text-sm text-red-500">{errors.budget}</p>
-              )}
-            </div>
-
-            {/* Start Date */}
-            <div className="space-y-3">
-              <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
-                <CalendarDays size={21} className="text-blue-600" />
-                Start Date
-              </Label>
-
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full h-12 justify-between"
-                    >
-                      {formData.startDate ? (
-                        <span className="text-sm font-normal text-foreground">
-                          {format(formData.startDate, "PPP")}
-                        </span>
-                      ) : (
-                        <span className="text-sm font-normal text-muted-foreground">
-                          Select start date
-                        </span>
-                      )}
-
-                      <CalendarDays size={18} className="text-blue-600" />
-                    </Button>
-                  }
+                <Input
+                  {...register("name")}
+                  placeholder="Enter trip name"
+                  className="h-12 text-sm"
+                  error={errors.name?.message}
                 />
+              </div>
 
-                <PopoverContent
-                  align="start"
-                  side="bottom"
-                  className="w-[320px] p-2"
-                >
-                  <Calendar
-                    mode="single"
-                    captionLayout="dropdown"
-                    selected={formData.startDate}
-                    onSelect={(date) =>
-                      setFormData({
-                        ...formData,
-                        startDate: date,
-                      })
-                    }
-                    className="w-full p-1 [--cell-size:--spacing(9)]"
-                  />
-                </PopoverContent>
-              </Popover>
+              {/* Destination */}
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+                  <MapPin size={21} className="text-blue-600" />
+                  Destination
+                </Label>
 
-              {errors.startDate && (
-                <p className="text-sm text-red-500">{errors.startDate}</p>
-              )}
-            </div>
-
-            {/* End Date */}
-            <div className="space-y-3">
-              <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
-                <CalendarDays size={21} className="text-blue-600" />
-                End Date
-              </Label>
-
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full h-12 justify-between"
-                    >
-                      {formData.endDate ? (
-                        <span className="text-sm font-normal text-foreground">
-                          {format(formData.endDate, "PPP")}
-                        </span>
-                      ) : (
-                        <span className="text-sm font-normal text-muted-foreground">
-                          Select end date
-                        </span>
-                      )}
-
-                      <CalendarDays size={18} className="text-blue-600" />
-                    </Button>
-                  }
+                <Input
+                  {...destinationField}
+                  onChange={(event) => {
+                    destinationField.onChange(event);
+                  }}
+                  placeholder="Enter destination"
+                  className="h-12 text-sm"
+                  error={errors.destination?.message}
                 />
+              </div>
 
-                <PopoverContent
-                  align="start"
-                  side="bottom"
-                  className="w-[320px] p-2"
-                >
-                  <Calendar
-                    mode="single"
-                    captionLayout="dropdown"
-                    selected={formData.endDate}
-                    onSelect={(date) =>
-                      setFormData({
-                        ...formData,
-                        endDate: date,
-                      })
+              {/* Budget */}
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+                  <Wallet size={21} className="text-blue-600" />
+                  Budget
+                </Label>
+
+                <Input
+                  type="number"
+                  {...register("budget")}
+                  placeholder="Enter budget"
+                  className="h-12 text-sm"
+                  error={errors.budget?.message}
+                />
+              </div>
+
+              {/* Start Date */}
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+                  <CalendarDays size={21} className="text-blue-600" />
+                  Start Date
+                </Label>
+
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full h-12 justify-between"
+                      >
+                        {startDate ? (
+                          <span className="text-sm font-normal text-foreground">
+                            {format(startDate, "PPP")}
+                          </span>
+                        ) : (
+                          <span className="text-sm font-normal text-muted-foreground">
+                            Select start date
+                          </span>
+                        )}
+
+                        <CalendarDays size={18} className="text-blue-600" />
+                      </Button>
                     }
-                    className="w-full p-1 [--cell-size:--spacing(9)]"
                   />
-                </PopoverContent>
-              </Popover>
 
-              {errors.endDate && (
-                <p className="text-sm text-red-500">{errors.endDate}</p>
-              )}
+                  <PopoverContent
+                    align="start"
+                    side="bottom"
+                    className="w-[320px] p-2"
+                  >
+                    <Calendar
+                      mode="single"
+                      captionLayout="dropdown"
+                      selected={startDate}
+                      onSelect={(date) =>
+                        setValue("startDate", date, {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        })
+                      }
+                      className="w-full p-1 [--cell-size:--spacing(9)]"
+                    />
+                  </PopoverContent>
+                </Popover>
+
+                {errors.startDate && (
+                  <p className="text-sm text-red-500">
+                    {errors.startDate.message}
+                  </p>
+                )}
+              </div>
+
+              {/* End Date */}
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
+                  <CalendarDays size={21} className="text-blue-600" />
+                  End Date
+                </Label>
+
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full h-12 justify-between"
+                      >
+                        {endDate ? (
+                          <span className="text-sm font-normal text-foreground">
+                            {format(endDate, "PPP")}
+                          </span>
+                        ) : (
+                          <span className="text-sm font-normal text-muted-foreground">
+                            Select end date
+                          </span>
+                        )}
+
+                        <CalendarDays size={18} className="text-blue-600" />
+                      </Button>
+                    }
+                  />
+
+                  <PopoverContent
+                    align="start"
+                    side="bottom"
+                    className="w-[320px] p-2"
+                  >
+                    <Calendar
+                      mode="single"
+                      captionLayout="dropdown"
+                      selected={endDate}
+                      onSelect={(date) =>
+                        setValue("endDate", date, {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        })
+                      }
+                      className="w-full p-1 [--cell-size:--spacing(9)]"
+                    />
+                  </PopoverContent>
+                </Popover>
+
+                {errors.endDate && (
+                  <p className="text-sm text-red-500">
+                    {errors.endDate.message}
+                  </p>
+                )}
+              </div>
+
             </div>
 
-          </div>
-
-          {message && (
-            <p
-              className={`mt-6 text-sm ${
-                message.includes("successfully")
-                  ? "text-green-600"
-                  : "text-red-500"
-              }`}
-            >
-              {message}
-            </p>
-          )}
-        </form>
+            {message && (
+              <p
+                className={`mt-6 text-sm ${
+                  message.includes("successfully")
+                    ? "text-green-600"
+                    : "text-red-500"
+                }`}
+              >
+                {message}
+              </p>
+            )}
+          </form>
+        </div>
       </div>
     </div>
   );

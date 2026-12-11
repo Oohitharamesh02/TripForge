@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function Trips() {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -12,7 +14,7 @@ function Trips() {
 
   useEffect(() => {
     axios
-      .get("http://127.0.0.1:8000/trips")
+      .get(`${API_URL}/trips`)
       .then((response) => {
         setTrips(response.data);
       })
@@ -45,7 +47,7 @@ function Trips() {
           onClick={() => navigate("/trips/add")}
           className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
         >
-           Add Trip
+          Add Trip
         </button>
       </div>
 

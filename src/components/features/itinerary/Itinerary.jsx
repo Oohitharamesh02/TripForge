@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
+import { useForm, useWatch } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
   MapPin,
@@ -38,29 +40,46 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
 import DatePicker from "@/components/ui/date-picker";
 
-// Updated schema import path
 import itinerarySchema from "../trips/schema/itinerarySchema";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 function Itinerary() {
   const [trips, setTrips] = useState([]);
   const [selectedTrip, setSelectedTrip] = useState("");
   const [activities, setActivities] = useState([]);
-
-  const [date, setDate] = useState("");
-  const [activity, setActivity] = useState("");
-  const [destination, setDestination] = useState("");
-
-  const [editingIndex, setEditingIndex] = useState(null);
-  const [errors, setErrors] = useState({});
+  const [editingActivityId, setEditingActivityId] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    setValue,
+    reset,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: yupResolver(itinerarySchema),
+    defaultValues: {
+      date: "",
+      activity: "",
+      destination: "",
+    },
+  });
+
+  const selectedDate = useWatch({
+    control,
+    name: "date",
+  });
 
   // Fetch all trips
   useEffect(() => {
     axios
-      .get("http://127.0.0.1:8000/trips")
+      .get(`${API_URL}/trips`)
       .then((response) => {
         setTrips(response.data);
 
@@ -87,7 +106,7 @@ function Itinerary() {
     setLoading(true);
 
     axios
-      .get(`http://127.0.0.1:8000/itinerary/${selectedTrip}`)
+      .get(`${API_URL}/itinerary/${selectedTrip}`)
       .then((response) => {
         setActivities(response.data);
       })
@@ -101,80 +120,61 @@ function Itinerary() {
   }, [selectedTrip]);
 
   // Add or update activity
-  const handleAddActivity = async (e) => {
-    e.preventDefault();
-
-    const newActivity = {
-      date,
-      activity,
-      destination,
-    };
-
-    try {
-      await itinerarySchema.validate(newActivity, {
-        abortEarly: false,
-      });
-
-      setErrors({});
-    } catch (validationError) {
-      const newErrors = {};
-
-      validationError.inner.forEach((error) => {
-        newErrors[error.path] = error.message;
-      });
-
-      setErrors(newErrors);
-      return;
-    }
+  const handleAddActivity = async (data) => {
+    clearErrors();
 
     if (
       !currentTrip ||
-      date < currentTrip.start_date ||
-      date > currentTrip.end_date
+      data.date < currentTrip.start_date ||
+      data.date > currentTrip.end_date
     ) {
-      setErrors({
-        date: "Please select a date within your trip dates",
+      setError("date", {
+        type: "manual",
+        message: "Please select a date within your trip dates",
       });
+
       return;
     }
 
     const activityData = {
-      date,
-      activity: activity.trim(),
-      destination: destination.trim(),
+      date: data.date,
+      activity: data.activity.trim(),
+      destination: data.destination.trim(),
     };
 
     try {
-      if (editingIndex !== null) {
-        // Update activity in the current frontend list
-        setActivities((previous) =>
-          previous.map((item, index) =>
-            index === editingIndex
-              ? { ...item, ...activityData }
-              : item
-          )
+      if (editingActivityId !== null) {
+        await axios.put(
+          `${API_URL}/itinerary/${editingActivityId}`,
+          activityData
         );
 
-        setEditingIndex(null);
+        const response = await axios.get(
+          `${API_URL}/itinerary/${selectedTrip}`
+        );
+
+        setActivities(response.data);
+        setEditingActivityId(null);
       } else {
-        // Save activity using POST API
-        await axios.post("http://127.0.0.1:8000/itinerary", {
+        await axios.post(`${API_URL}/itinerary`, {
           trip_id: Number(selectedTrip),
           ...activityData,
         });
 
-        // Fetch updated activities using GET API
         const response = await axios.get(
-          `http://127.0.0.1:8000/itinerary/${selectedTrip}`
+          `${API_URL}/itinerary/${selectedTrip}`
         );
 
         setActivities(response.data);
       }
 
-      setDate("");
-      setActivity("");
-      setDestination("");
-      setErrors({});
+      reset({
+        date: "",
+        activity: "",
+        destination: "",
+      });
+
+      clearErrors();
     } catch (error) {
       console.log("Error saving activity:", error);
       alert("Unable to save activity. Please try again.");
@@ -182,15 +182,15 @@ function Itinerary() {
   };
 
   // Edit activity
-  const handleEdit = (index) => {
-    const item = activities[index];
+  const handleEdit = (item) => {
+    reset({
+      date: item.date,
+      activity: item.activity,
+      destination: item.destination,
+    });
 
-    setDate(item.date);
-    setActivity(item.activity);
-    setDestination(item.destination);
-
-    setEditingIndex(index);
-    setErrors({});
+    setEditingActivityId(item.id);
+    clearErrors();
   };
 
   const sortedActivities = [...activities]
@@ -202,10 +202,9 @@ function Itinerary() {
 
   return (
     <div className="p-6 space-y-6">
-
       {/* Page Heading */}
       <div className="pb-5 border-b border-slate-200">
-        <h1 className="text-3xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-slate-800">
           Itinerary
         </h1>
 
@@ -234,11 +233,13 @@ function Itinerary() {
               value={selectedTrip}
               onValueChange={(value) => {
                 setSelectedTrip(value);
-                setDate("");
-                setActivity("");
-                setDestination("");
-                setEditingIndex(null);
-                setErrors({});
+                reset({
+                  date: "",
+                  activity: "",
+                  destination: "",
+                });
+                setEditingActivityId(null);
+                clearErrors();
               }}
             >
               <SelectTrigger className="w-full md:w-[340px] h-16 bg-white text-base">
@@ -311,16 +312,15 @@ function Itinerary() {
           <Card>
             <CardHeader>
               <CardTitle className="text-2xl">
-                {editingIndex !== null
+                {editingActivityId !== null
                   ? "Edit Activity"
                   : "Add Activity"}
               </CardTitle>
             </CardHeader>
 
             <CardContent>
-              <form onSubmit={handleAddActivity}>
+              <form onSubmit={handleSubmit(handleAddActivity)}>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-end">
-
                   {/* Date */}
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -328,13 +328,12 @@ function Itinerary() {
                     </label>
 
                     <DatePicker
-                      value={date}
+                      value={selectedDate}
                       onChange={(value) => {
-                        setDate(value);
-                        setErrors((previous) => ({
-                          ...previous,
-                          date: "",
-                        }));
+                        setValue("date", value, {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        });
                       }}
                       min={currentTrip?.start_date}
                       max={currentTrip?.end_date}
@@ -342,7 +341,7 @@ function Itinerary() {
 
                     {errors.date && (
                       <p className="text-sm text-red-500 mt-1">
-                        {errors.date}
+                        {errors.date.message}
                       </p>
                     )}
                   </div>
@@ -356,22 +355,10 @@ function Itinerary() {
                     <Input
                       type="text"
                       placeholder="Enter activity name"
-                      value={activity}
-                      onChange={(e) => {
-                        setActivity(e.target.value);
-                        setErrors((previous) => ({
-                          ...previous,
-                          activity: "",
-                        }));
-                      }}
+                      {...register("activity")}
                       className="h-12"
+                      error={errors.activity?.message}
                     />
-
-                    {errors.activity && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.activity}
-                      </p>
-                    )}
                   </div>
 
                   {/* Destination */}
@@ -383,36 +370,26 @@ function Itinerary() {
                     <Input
                       type="text"
                       placeholder="Enter destination"
-                      value={destination}
-                      onChange={(e) => {
-                        setDestination(e.target.value);
-                        setErrors((previous) => ({
-                          ...previous,
-                          destination: "",
-                        }));
-                      }}
+                      {...register("destination")}
                       className="h-12"
+                      error={errors.destination?.message}
                     />
-
-                    {errors.destination && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.destination}
-                      </p>
-                    )}
                   </div>
 
-                  {/* Add Button */}
+                  {/* Add or Update Button */}
                   <Button
                     type="submit"
+                    disabled={isSubmitting}
                     className="w-full h-12 bg-blue-600 hover:bg-blue-700"
                   >
                     <Plus size={19} />
 
-                    {editingIndex !== null
-                      ? "Update Activity"
-                      : "Add Activity"}
+                    {isSubmitting
+                      ? "Saving..."
+                      : editingActivityId !== null
+                        ? "Update Activity"
+                        : "Add Activity"}
                   </Button>
-
                 </div>
               </form>
             </CardContent>
@@ -487,9 +464,7 @@ function Itinerary() {
                           <Button
                             type="button"
                             variant="outline"
-                            onClick={() =>
-                              handleEdit(item.originalIndex)
-                            }
+                            onClick={() => handleEdit(item)}
                             className="border-blue-200 text-blue-600 hover:bg-blue-600 hover:text-white"
                           >
                             <Pencil size={15} />
