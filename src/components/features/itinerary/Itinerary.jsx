@@ -204,7 +204,7 @@ function Itinerary() {
     <div className="p-6 space-y-6">
       {/* Page Heading */}
       <div className="pb-5 border-b border-slate-200">
-        <h1 className="text-3xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-slate-800">
           Itinerary
         </h1>
 

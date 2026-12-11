@@ -145,25 +145,26 @@ function AddTrip() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-end mb-4">
-        <Button
-          type="submit"
-          form="add-trip-form"
-          disabled={isSubmitting}
-          className="bg-blue-600 text-white hover:bg-blue-700"
-        >
-          {isSubmitting
-            ? "Saving..."
-            : selectedTrip
-              ? "Update Trip"
-              : "Add Trip"}
-        </Button>
-      </div>
-
       <div className="w-full">
-        <h2 className="text-2xl font-bold text-black mb-4">
-          {selectedTrip ? "Edit Trip Details" : "Add New Trip"}
-        </h2>
+        {/* Heading and Button */}
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-2xl font-bold text-black">
+            {selectedTrip ? "Edit Trip Details" : "Add New Trip"}
+          </h2>
+
+          <Button
+            type="submit"
+            form="add-trip-form"
+            disabled={isSubmitting}
+            className="h-11 px-6 bg-blue-600 text-base text-white hover:bg-blue-700"
+          >
+            {isSubmitting
+              ? "Saving..."
+              : selectedTrip
+                ? "Update Trip"
+                : "Add Trip"}
+          </Button>
+        </div>
 
         <div className="w-full border border-slate-200 rounded-xl p-8 bg-white shadow-sm">
           <form id="add-trip-form" onSubmit={handleSubmit(onSubmit)}>
