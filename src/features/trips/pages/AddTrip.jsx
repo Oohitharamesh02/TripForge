@@ -15,15 +15,15 @@ import {
 
 import tripSchema from "../schema/schema";
 
-import { Input } from "../../../ui/input";
-import { Label } from "../../../ui/label";
-import { Calendar } from "../../../ui/calendar";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { Calendar } from "../../../components/ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "../../../ui/popover";
-import { Button } from "../../../ui/button";
+} from "../../../components/ui/popover";
+import { Button } from "../../../components/ui/button";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -355,3 +355,4 @@ function AddTrip() {
 }
 
 export default AddTrip;
+
