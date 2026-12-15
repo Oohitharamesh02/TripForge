@@ -4,6 +4,25 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
 
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card";
+
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
+
+import { Button } from "@/components/ui/button";
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 function Trips() {
@@ -32,151 +51,108 @@ function Trips() {
   };
 
   return (
-    <div className="p-3 sm:p-6 min-w-0">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">
+    <Card className="min-w-0 gap-6 border-0 bg-transparent p-3 shadow-none sm:p-6">
+      <CardHeader className="flex flex-col gap-4 p-0 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent className="space-y-1 p-0">
+          <CardTitle className="text-2xl font-bold text-slate-800">
             My Trips
-          </h1>
+          </CardTitle>
 
-          <p className="text-sm text-slate-500 mt-1">
+          <CardDescription className="text-sm text-slate-500">
             Manage all your trips in one place
-          </p>
-        </div>
+          </CardDescription>
+        </CardContent>
 
-        <button
+        <Button
           onClick={() => navigate("/trips/add")}
-          className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 w-full sm:w-auto"
+          className="w-full bg-blue-600 hover:bg-blue-700 sm:w-auto"
         >
           Add Trip
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
 
       {loading ? (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center text-slate-500">
+        <CardContent className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
           Loading trips...
-        </div>
+        </CardContent>
       ) : trips.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center text-slate-500">
+        <CardContent className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
           No trips found. Add your first trip!
-        </div>
+        </CardContent>
       ) : (
-        <>
-          {/* Mobile Trip Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:hidden">
-            {trips.map((trip) => (
-              <div
-                key={trip.id}
-                className="bg-white rounded-xl shadow-sm border border-slate-200 p-4"
-              >
-                <h2 className="text-lg font-semibold text-slate-800 break-words">
-                  {trip.name}
-                </h2>
-
-                <p className="text-sm text-slate-600 mt-2 break-words">
-                  Destination: {trip.destination}
-                </p>
-
-                <div className="grid grid-cols-2 gap-3 mt-4">
-                  <div>
-                    <p className="text-xs text-slate-500">Start Date</p>
-                    <p className="text-sm text-slate-700">
-                      {formatDate(trip.start_date)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-slate-500">End Date</p>
-                    <p className="text-sm text-slate-700">
-                      {formatDate(trip.end_date)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex justify-between items-center gap-3 mt-4">
-                  <p className="text-sm font-medium text-slate-700">
-                    Budget: ₹{Number(trip.budget).toLocaleString("en-IN")}
-                  </p>
-
-                  <button
-                    onClick={() => navigate(`/trips/${trip.id}/edit`)}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
-                  >
-                    View
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Tablet and Desktop Table */}
-          <div className="hidden lg:block bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-slate-100">
-                <tr>
-                  <th className="p-4 text-sm font-semibold text-slate-700">
+        <Card className="min-w-0 gap-0 overflow-hidden rounded-xl border border-slate-200 bg-white py-0 shadow-sm">
+          <CardContent className="overflow-x-auto p-0">
+            <Table className="min-w-[760px] w-full text-left">
+              <TableHeader className="bg-slate-100">
+                <TableRow>
+                  <TableHead className="p-4 font-semibold text-slate-700">
                     Trip Name
-                  </th>
-                  <th className="p-4 text-sm font-semibold text-slate-700">
+                  </TableHead>
+
+                  <TableHead className="p-4 font-semibold text-slate-700">
                     Destination
-                  </th>
-                  <th className="p-4 text-sm font-semibold text-slate-700">
+                  </TableHead>
+
+                  <TableHead className="p-4 font-semibold text-slate-700">
                     Start Date
-                  </th>
-                  <th className="p-4 text-sm font-semibold text-slate-700">
+                  </TableHead>
+
+                  <TableHead className="p-4 font-semibold text-slate-700">
                     End Date
-                  </th>
-                  <th className="p-4 text-sm font-semibold text-slate-700">
+                  </TableHead>
+
+                  <TableHead className="p-4 font-semibold text-slate-700">
                     Budget
-                  </th>
-                  <th className="p-4 text-sm font-semibold text-slate-700">
+                  </TableHead>
+
+                  <TableHead className="p-4 font-semibold text-slate-700">
                     Action
-                  </th>
-                </tr>
-              </thead>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
 
-              <tbody>
+              <TableBody>
                 {trips.map((trip) => (
-                  <tr
+                  <TableRow
                     key={trip.id}
-                    className="border-t border-slate-200 hover:bg-slate-50"
+                    className="hover:bg-slate-50"
                   >
-                    <td className="p-4 text-sm font-medium text-slate-800">
+                    <TableCell className="p-4 font-medium text-slate-800">
                       {trip.name}
-                    </td>
+                    </TableCell>
 
-                    <td className="p-4 text-sm text-slate-600">
+                    <TableCell className="p-4 text-slate-600">
                       {trip.destination}
-                    </td>
+                    </TableCell>
 
-                    <td className="p-4 text-sm text-slate-600">
+                    <TableCell className="p-4 text-slate-600">
                       {formatDate(trip.start_date)}
-                    </td>
+                    </TableCell>
 
-                    <td className="p-4 text-sm text-slate-600">
+                    <TableCell className="p-4 text-slate-600">
                       {formatDate(trip.end_date)}
-                    </td>
+                    </TableCell>
 
-                    <td className="p-4 text-sm text-slate-600">
+                    <TableCell className="p-4 text-slate-600">
                       ₹{Number(trip.budget).toLocaleString("en-IN")}
-                    </td>
+                    </TableCell>
 
-                    <td className="p-4">
-                      <button
+                    <TableCell className="p-4">
+                      <Button
                         onClick={() => navigate(`/trips/${trip.id}/edit`)}
-                        className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                        className="bg-blue-600 hover:bg-blue-700"
                       >
                         View
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
-    </div>
+    </Card>
   );
 }
 
