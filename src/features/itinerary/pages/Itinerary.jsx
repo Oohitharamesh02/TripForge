@@ -45,7 +45,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import DatePicker from "@/components/ui/date-picker";
 
-import itinerarySchema from "./itinerarySchema";
+import itinerarySchema from "../schema/itinerarySchema";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -505,3 +505,4 @@ function Itinerary() {
 }
 
 export default Itinerary;
+

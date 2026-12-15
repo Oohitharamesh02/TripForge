@@ -3,10 +3,11 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Sidebar from "./components/layout/Sidebar";
 import Navbar from "./components/layout/Navbar";
-import Dashboard from "./components/features/dashboard/pages/Dashboard";
-import Trips from "./components/features/trips/pages/Trips";
-import AddTrip from "./components/features/trips/pages/AddTrip";
-import Itinerary from "./components/features/itinerary/Itinerary";
+
+import Dashboard from "./features/dashboard/pages/Dashboard";
+import Trips from "./features/trips/pages/Trips";
+import AddTrip from "./features/trips/pages/AddTrip";
+import Itinerary from "./features/itinerary/pages/Itinerary";
 
 function App() {
   return (
