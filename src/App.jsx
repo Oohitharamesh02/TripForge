@@ -5,7 +5,7 @@ import Sidebar from "./components/layout/Sidebar";
 import Navbar from "./components/layout/Navbar";
 import Dashboard from "./components/features/dashboard/pages/Dashboard";
 import Trips from "./components/features/trips/pages/Trips";
-import TripFormPage from "./components/features/trips/pages/TripFormPage";
+import AddTrip from "./components/features/trips/pages/AddTrip";
 import Itinerary from "./components/features/itinerary/Itinerary";
 
 function App() {
@@ -14,7 +14,7 @@ function App() {
       <div className="flex min-h-screen bg-white">
         <Sidebar />
 
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Navbar />
 
           <Routes>
@@ -30,12 +30,12 @@ function App() {
 
             <Route
               path="/trips/add"
-              element={<TripFormPage />}
+              element={<AddTrip />}
             />
 
             <Route
               path="/trips/:tripId/edit"
-              element={<TripFormPage />}
+              element={<AddTrip />}
             />
 
             <Route

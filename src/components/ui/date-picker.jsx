@@ -1,4 +1,3 @@
-
 import { format } from "date-fns";
 import { CalendarDays } from "lucide-react";
 
@@ -20,7 +19,7 @@ function DatePicker({ value, onChange, min, max }) {
           <Button
             type="button"
             variant="outline"
-            className="w-full justify-start text-left font-normal"
+            className="h-12 w-full justify-start text-left text-sm font-semibold"
           >
             <CalendarDays className="mr-2 h-4 w-4" />
             {selectedDate ? format(selectedDate, "dd-MM-yyyy") : "Select date"}
