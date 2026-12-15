@@ -76,6 +76,8 @@ function Itinerary() {
     name: "date",
   });
 
+  const destinationField = register("destination");
+
   // Fetch all trips
   useEffect(() => {
     axios
@@ -370,7 +372,10 @@ function Itinerary() {
                     <Input
                       type="text"
                       placeholder="Enter destination"
-                      {...register("destination")}
+                      name={destinationField.name}
+                      onChange={destinationField.onChange}
+                      onBlur={destinationField.onBlur}
+                      ref={destinationField.ref}
                       className="h-12"
                       error={errors.destination?.message}
                     />
