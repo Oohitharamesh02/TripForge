@@ -1,15 +1,29 @@
 
-from fastapi import FastAPI, Depends, HTTPException
+import os
+import re
+import hmac
+import json
+import base64
+import hashlib
+import secrets
+
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+
+from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
-from datetime import date
-from decimal import Decimal
 
-from database import SessionLocal
-from models import Trip, ItineraryActivity
+from database import SessionLocal, Base, engine
+from models import Trip, ItineraryActivity, User
+
 
 app = FastAPI()
+
+# Create database tables if they do not exist
+Base.metadata.create_all(bind=engine)
+
 
 # CORS Configuration
 app.add_middleware(
@@ -35,6 +49,145 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+# Password Hashing
+def hash_password(password: str):
+    salt = secrets.token_hex(16)
+
+    hashed_password = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        600000
+    )
+
+    return f"{salt}${hashed_password.hex()}"
+
+
+def verify_password(password: str, stored_password: str):
+    try:
+        salt, saved_hash = stored_password.split("$")
+
+        new_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
+            600000
+        )
+
+        return hmac.compare_digest(new_hash.hex(), saved_hash)
+
+    except ValueError:
+        return False
+
+
+# Simple Signed Login Token
+SECRET_KEY = os.getenv("SECRET_KEY", "tripforge-development-secret-change-this")
+
+
+def create_token(user_id: int):
+    payload = {
+        "user_id": user_id,
+        "expires": int(
+            (datetime.now(timezone.utc) + timedelta(hours=24)).timestamp()
+        )
+    }
+
+    payload_bytes = json.dumps(payload).encode("utf-8")
+
+    encoded_payload = base64.urlsafe_b64encode(
+        payload_bytes
+    ).decode("utf-8").rstrip("=")
+
+    signature = hmac.new(
+        SECRET_KEY.encode("utf-8"),
+        encoded_payload.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+    return f"{encoded_payload}.{signature}"
+
+
+def get_current_user(
+    authorization: str = Header(None),
+    db: Session = Depends(get_db)
+):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Please login first"
+        )
+
+    token = authorization.replace("Bearer ", "", 1)
+
+    try:
+        encoded_payload, received_signature = token.split(".")
+
+        expected_signature = hmac.new(
+            SECRET_KEY.encode("utf-8"),
+            encoded_payload.encode("utf-8"),
+            hashlib.sha256
+        ).hexdigest()
+
+        if not hmac.compare_digest(
+            received_signature,
+            expected_signature
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid login token"
+            )
+
+        padded_payload = encoded_payload + "=" * (
+            -len(encoded_payload) % 4
+        )
+
+        payload = json.loads(
+            base64.urlsafe_b64decode(padded_payload)
+        )
+
+        if payload["expires"] < int(
+            datetime.now(timezone.utc).timestamp()
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="Login session expired"
+            )
+
+        user = db.query(User).filter(
+            User.id == payload["user_id"]
+        ).first()
+
+        if user is None:
+            raise HTTPException(
+                status_code=401,
+                detail="User not found"
+            )
+
+        return user
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid login token"
+        )
+
+
+# Authentication Schemas
+class SignupCreate(BaseModel):
+    fullName: str
+    email: str
+    password: str
+    confirmPassword: str
+
+
+class LoginCreate(BaseModel):
+    email: str
+    password: str
 
 
 # Trip Schema
@@ -65,6 +218,110 @@ class ItineraryUpdate(BaseModel):
 @app.get("/")
 def home():
     return {"message": "Welcome to TripForge Backend"}
+
+
+# SIGNUP API
+@app.post("/auth/signup", status_code=201)
+def signup(data: SignupCreate, db: Session = Depends(get_db)):
+
+    full_name = data.fullName.strip()
+    email = data.email.strip().lower()
+
+    if not full_name:
+        raise HTTPException(
+            status_code=400,
+            detail="Full name is required"
+        )
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid email address"
+        )
+
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(
+            status_code=409,
+            detail="Email is already registered"
+        )
+
+    if data.password != data.confirmPassword:
+        raise HTTPException(
+            status_code=400,
+            detail="Passwords do not match"
+        )
+
+    if (
+        len(data.password) < 8
+        or not re.search(r"[a-z]", data.password)
+        or not re.search(r"[A-Z]", data.password)
+        or not re.search(r"[0-9]", data.password)
+        or not re.search(r"[^A-Za-z0-9]", data.password)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Password does not meet the requirements"
+        )
+
+    new_user = User(
+        full_name=full_name,
+        email=email,
+        password=hash_password(data.password)
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return {
+        "message": "Account created successfully",
+        "user": {
+            "id": new_user.id,
+            "full_name": new_user.full_name,
+            "email": new_user.email
+        }
+    }
+
+
+# LOGIN API
+@app.post("/auth/login")
+def login(data: LoginCreate, db: Session = Depends(get_db)):
+
+    email = data.email.strip().lower()
+
+    user = db.query(User).filter(
+        User.email == email
+    ).first()
+
+    if user is None or not verify_password(
+        data.password,
+        user.password
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    return {
+        "message": "Login successful",
+        "access_token": create_token(user.id),
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "full_name": user.full_name,
+            "email": user.email
+        }
+    }
+
+
+# CHECK CURRENT LOGIN
+@app.get("/auth/me")
+def get_me(current_user: User = Depends(get_current_user)):
+    return {
+        "id": current_user.id,
+        "full_name": current_user.full_name,
+        "email": current_user.email
+    }
 
 
 # GET API - Fetch all trips

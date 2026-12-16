@@ -1,0 +1,177 @@
+
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { Eye, EyeOff, Plane } from "lucide-react";
+
+import { loginSchema } from "../schema/loginSchema";
+import { Button } from "../../../components/ui/button";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "../../../components/ui/card";
+
+function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [apiError, setApiError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: yupResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = async (data) => {
+    setApiError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://127.0.0.1:8001/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.detail || "Login failed");
+      }
+
+      localStorage.setItem("token", result.access_token);
+      localStorage.setItem("user", JSON.stringify(result.user));
+
+      navigate("/", { replace: true });
+    } catch (error) {
+      setApiError(error.message || "Unable to connect to the server");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-8">
+      <div className="w-full max-w-md">
+
+        <div className="flex items-center justify-center gap-3 mb-8">
+          <div className="w-11 h-11 flex items-center justify-center rounded-xl bg-blue-600">
+            <Plane size={25} className="text-white" />
+          </div>
+
+          <h1 className="text-2xl font-bold text-slate-900">
+            TripForge
+          </h1>
+        </div>
+
+        <Card className="w-full bg-white shadow-lg border-0">
+          <CardHeader className="text-center space-y-2">
+            <CardTitle className="text-2xl font-bold text-slate-900">
+              Welcome Back!
+            </CardTitle>
+
+            <CardDescription className="text-slate-500">
+              Login to continue your journey
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email Address</Label>
+
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  className="h-11"
+                  error={errors.email?.message}
+                  {...register("email")}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    className="h-11 pr-12"
+                    error={errors.password?.message}
+                    {...register("password")}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-3 text-slate-500 hover:text-slate-800"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={20} />
+                    ) : (
+                      <Eye size={20} />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {location.state?.message && (
+                <p className="text-sm text-green-600">
+                  {location.state.message}
+                </p>
+              )}
+
+              {apiError && (
+                <p className="text-sm text-red-600">
+                  {apiError}
+                </p>
+              )}
+
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {loading ? "Logging in..." : "Login"}
+              </Button>
+
+              <p className="text-center text-sm text-slate-500">
+                Don't have an account?{" "}
+                <Link
+                  to="/signup"
+                  className="font-semibold text-blue-600 hover:underline"
+                >
+                  Sign Up
+                </Link>
+              </p>
+
+            </form>
+          </CardContent>
+        </Card>
+
+      </div>
+    </div>
+  );
+}
+
+export default Login;
