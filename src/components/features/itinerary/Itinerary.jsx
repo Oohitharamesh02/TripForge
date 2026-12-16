@@ -53,17 +53,24 @@ function Itinerary() {
   const [editingActivityId, setEditingActivityId] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const currentTrip = trips.find(
+    (trip) => trip.id === Number(selectedTrip)
+  );
+
   const {
     control,
     register,
     handleSubmit,
     setValue,
     reset,
-    setError,
     clearErrors,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(itinerarySchema),
+    context: {
+      startDate: currentTrip?.start_date,
+      endDate: currentTrip?.end_date,
+    },
     defaultValues: {
       date: "",
       activity: "",
@@ -94,10 +101,6 @@ function Itinerary() {
       });
   }, []);
 
-  const currentTrip = trips.find(
-    (trip) => trip.id === Number(selectedTrip)
-  );
-
   // Fetch itinerary activities for selected trip
   useEffect(() => {
     if (!selectedTrip) {
@@ -123,21 +126,6 @@ function Itinerary() {
 
   // Add or update activity
   const handleAddActivity = async (data) => {
-    clearErrors();
-
-    if (
-      !currentTrip ||
-      data.date < currentTrip.start_date ||
-      data.date > currentTrip.end_date
-    ) {
-      setError("date", {
-        type: "manual",
-        message: "Please select a date within your trip dates",
-      });
-
-      return;
-    }
-
     const activityData = {
       date: data.date,
       activity: data.activity.trim(),
@@ -235,11 +223,13 @@ function Itinerary() {
               value={selectedTrip}
               onValueChange={(value) => {
                 setSelectedTrip(value);
+
                 reset({
                   date: "",
                   activity: "",
                   destination: "",
                 });
+
                 setEditingActivityId(null);
                 clearErrors();
               }}
