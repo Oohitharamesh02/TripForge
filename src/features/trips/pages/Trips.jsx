@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
+import { Plus } from "lucide-react";
 
 import {
   Card,
@@ -52,8 +53,8 @@ function Trips() {
 
   return (
     <Card className="min-w-0 gap-6 border-0 bg-transparent p-3 shadow-none sm:p-6">
-      <CardHeader className="flex flex-col gap-4 p-0 sm:flex-row sm:items-center sm:justify-between">
-        <CardContent className="space-y-1 p-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 p-0">
+        <CardContent className="min-w-0 space-y-1 p-0">
           <CardTitle className="text-2xl font-bold text-slate-800">
             My Trips
           </CardTitle>
@@ -65,8 +66,9 @@ function Trips() {
 
         <Button
           onClick={() => navigate("/trips/add")}
-          className="w-full bg-blue-600 hover:bg-blue-700 sm:w-auto"
+          className="h-9 w-auto shrink-0 gap-1.5 bg-blue-600 px-3 text-xs text-white hover:bg-blue-700 sm:h-10 sm:px-4 sm:text-sm"
         >
+          <Plus size={15} />
           Add Trip
         </Button>
       </CardHeader>
