@@ -66,7 +66,6 @@ function Itinerary() {
     handleSubmit,
     setValue,
     reset,
-    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(itinerarySchema),
@@ -164,8 +163,6 @@ function Itinerary() {
         activity: "",
         destination: "",
       });
-
-      clearErrors();
     } catch (error) {
       console.log("Error saving activity:", error);
       alert("Unable to save activity. Please try again.");
@@ -181,7 +178,6 @@ function Itinerary() {
     });
 
     setEditingActivityId(item.id);
-    clearErrors();
   };
 
   const sortedActivities = [...activities]
@@ -232,7 +228,6 @@ function Itinerary() {
                 });
 
                 setEditingActivityId(null);
-                clearErrors();
               }}
             >
               <SelectTrigger className="h-14 w-full bg-white text-base sm:h-16 md:w-[340px]">
