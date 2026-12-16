@@ -21,40 +21,15 @@ function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className="hidden sm:block w-60 min-h-screen shrink-0 border-r border-slate-800 bg-slate-900 p-5">
-        <div className="flex items-center gap-3 mb-10">
-          <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
-            <Plane size={24} className="text-white" />
-          </div>
-          <h2 className="text-xl font-bold text-white">TripForge</h2>
+      <div className="hidden sm:flex w-20 min-h-screen shrink-0 flex-col items-center border-r border-slate-800 bg-slate-900 px-3 py-5">
+        <div
+          title="TripForge"
+          className="mb-10 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500"
+        >
+          <Plane size={24} className="text-white" />
         </div>
 
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <NavLink
-              key={item.name}
-              to={item.path}
-              end={item.path === "/"}
-              className={({ isActive }) =>
-                `flex items-center gap-3 w-full p-3 mb-2 rounded-lg ${
-                  isActive
-                    ? "bg-blue-600 text-white font-semibold"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }`
-              }
-            >
-              <Icon size={20} />
-              <span>{item.name}</span>
-            </NavLink>
-          );
-        })}
-      </div>
-
-      {/* Mobile Bottom Navigation - Only One Row */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 h-[68px] bg-slate-900 border-t border-slate-700 shadow-lg">
-        <div className="flex items-center justify-around h-full px-1">
+        <nav className="flex w-full flex-col items-center gap-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
 
@@ -63,32 +38,46 @@ function Sidebar() {
                 key={item.name}
                 to={item.path}
                 end={item.path === "/"}
+                title={item.name}
+                aria-label={item.name}
                 className={({ isActive }) =>
-                  `flex flex-1 min-w-0 h-full flex-col items-center justify-center gap-1 ${
+                  `flex h-12 w-12 items-center justify-center rounded-lg ${
                     isActive
-                      ? "text-blue-400"
-                      : "text-slate-300"
+                      ? "bg-blue-600 text-white"
+                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
                   }`
                 }
               >
-                {({ isActive }) => (
-                  <>
-                    <Icon
-                      size={19}
-                      className={isActive ? "text-blue-400" : "text-slate-300"}
-                    />
-                    <span
-                      className={`text-[10px] whitespace-nowrap ${
-                        isActive ? "font-semibold" : "font-medium"
-                      }`}
-                    >
-                      {item.name}
-                    </span>
-                  </>
-                )}
+                <Icon size={22} />
               </NavLink>
             );
-          })}s
+          })}
+        </nav>
+      </div>
+
+      {/* Mobile Bottom Navigation - Icons Only */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 h-[68px] border-t border-slate-700 bg-slate-900 shadow-lg">
+        <div className="flex h-full items-center justify-around px-2">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.name}
+                to={item.path}
+                end={item.path === "/"}
+                title={item.name}
+                aria-label={item.name}
+                className={({ isActive }) =>
+                  `flex h-full flex-1 items-center justify-center ${
+                    isActive ? "text-blue-400" : "text-slate-300"
+                  }`
+                }
+              >
+                <Icon size={23} />
+              </NavLink>
+            );
+          })}
         </div>
       </div>
     </>

@@ -296,14 +296,28 @@ function Itinerary() {
 
           {/* Add Activity */}
           <Card className="min-w-0">
-            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 p-4 pb-2 sm:p-6 sm:pb-3">
               <CardTitle className="text-xl font-semibold">
                 {editingActivityId !== null ? "Edit Activity" : "Add Activity"}
               </CardTitle>
+
+              <Button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSubmit(handleAddActivity)}
+                className="h-10 shrink-0 border-0 bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 sm:px-4"
+              >
+                <Plus size={18} />
+                {isSubmitting
+                  ? "Saving..."
+                  : editingActivityId !== null
+                    ? "Update Activity"
+                    : "Add Activity"}
+              </Button>
             </CardHeader>
 
             <CardContent className="p-4 pt-2 sm:p-6 sm:pt-3">
-              <CardContent className="grid min-w-0 grid-cols-1 items-end gap-4 p-0 md:grid-cols-2 xl:grid-cols-4">
+              <CardContent className="grid min-w-0 grid-cols-1 items-end gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
 
                 {/* Date */}
                 <CardContent className="min-w-0 space-y-2 p-0">
@@ -363,21 +377,6 @@ function Itinerary() {
                   />
                 </CardContent>
 
-                {/* Add or Update Button */}
-                <Button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={handleSubmit(handleAddActivity)}
-                  className="h-12 w-full border-0 bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700"
-                >
-                  <Plus size={18} />
-
-                  {isSubmitting
-                    ? "Saving..."
-                    : editingActivityId !== null
-                      ? "Update Activity"
-                      : "Add Activity"}
-                </Button>
               </CardContent>
             </CardContent>
           </Card>
@@ -505,4 +504,3 @@ function Itinerary() {
 }
 
 export default Itinerary;
-
