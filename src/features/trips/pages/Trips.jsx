@@ -1,8 +1,9 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import { format, parseISO } from "date-fns";
+
+import api from "@/lib/api";
 
 import {
   Card,
@@ -23,26 +24,32 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 function Trips() {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
 
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios
-      .get(`${API_URL}/trips`)
-      .then((response) => {
+    const fetchTrips = async () => {
+      try {
+        const response = await api.get("/trips");
         setTrips(response.data);
-      })
-      .catch((error) => {
-        console.log("Error fetching trips:", error);
-      })
-      .finally(() => {
+      } catch (error) {
+        console.error("Error fetching trips:", error);
+
+        setApiError(
+          error.response?.status === 401
+            ? "Session expired. Please login again."
+            : "Unable to load trips. Please try again."
+        );
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+
+    fetchTrips();
   }, []);
 
   const formatDate = (date) => {
@@ -75,6 +82,10 @@ function Trips() {
         <CardContent className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
           Loading trips...
         </CardContent>
+      ) : apiError ? (
+        <CardContent className="rounded-xl border border-red-200 bg-white p-6 text-center text-red-600">
+          {apiError}
+        </CardContent>
       ) : trips.length === 0 ? (
         <CardContent className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
           No trips found. Add your first trip!
@@ -88,23 +99,18 @@ function Trips() {
                   <TableHead className="p-4 font-semibold text-slate-700">
                     Trip Name
                   </TableHead>
-
                   <TableHead className="p-4 font-semibold text-slate-700">
                     Destination
                   </TableHead>
-
                   <TableHead className="p-4 font-semibold text-slate-700">
                     Start Date
                   </TableHead>
-
                   <TableHead className="p-4 font-semibold text-slate-700">
                     End Date
                   </TableHead>
-
                   <TableHead className="p-4 font-semibold text-slate-700">
                     Budget
                   </TableHead>
-
                   <TableHead className="p-4 font-semibold text-slate-700">
                     Action
                   </TableHead>
@@ -113,30 +119,22 @@ function Trips() {
 
               <TableBody>
                 {trips.map((trip) => (
-                  <TableRow
-                    key={trip.id}
-                    className="hover:bg-slate-50"
-                  >
+                  <TableRow key={trip.id} className="hover:bg-slate-50">
                     <TableCell className="p-4 font-medium text-slate-800">
                       {trip.name}
                     </TableCell>
-
                     <TableCell className="p-4 text-slate-600">
                       {trip.destination}
                     </TableCell>
-
                     <TableCell className="p-4 text-slate-600">
                       {formatDate(trip.start_date)}
                     </TableCell>
-
                     <TableCell className="p-4 text-slate-600">
                       {formatDate(trip.end_date)}
                     </TableCell>
-
                     <TableCell className="p-4 text-slate-600">
                       ₹{Number(trip.budget).toLocaleString("en-IN")}
                     </TableCell>
-
                     <TableCell className="p-4">
                       <Button
                         onClick={() => navigate(`/trips/${trip.id}/edit`)}

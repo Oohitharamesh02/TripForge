@@ -6,6 +6,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { Eye, EyeOff, Plane } from "lucide-react";
 
 import { signupSchema } from "../schema/signupSchema";
+import api from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -44,23 +45,7 @@ function Signup() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "Account creation failed"
-        );
-      }
+      await api.post("/auth/signup", data);
 
       navigate("/login", {
         state: {
@@ -68,7 +53,13 @@ function Signup() {
         },
       });
     } catch (error) {
-      setApiError(error.message || "Unable to connect to the server");
+      const detail = error.response?.data?.detail;
+
+      setApiError(
+        typeof detail === "string"
+          ? detail
+          : "Unable to create account. Please try again."
+      );
     } finally {
       setLoading(false);
     }

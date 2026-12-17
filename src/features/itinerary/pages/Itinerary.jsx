@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { format, parseISO } from "date-fns";
 import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -46,8 +45,7 @@ import { Label } from "@/components/ui/label";
 import DatePicker from "@/components/ui/date-picker";
 
 import itinerarySchema from "../schema/itinerarySchema";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import api from "@/lib/api";
 
 function Itinerary() {
   const [trips, setTrips] = useState([]);
@@ -81,8 +79,8 @@ function Itinerary() {
 
   // Fetch all trips
   useEffect(() => {
-    axios
-      .get(`${API_URL}/trips`)
+    api
+      .get("/trips")
       .then((response) => {
         setTrips(response.data);
 
@@ -108,8 +106,8 @@ function Itinerary() {
 
     setLoading(true);
 
-    axios
-      .get(`${API_URL}/itinerary/${selectedTrip}`)
+    api
+      .get(`/itinerary/${selectedTrip}`)
       .then((response) => {
         setActivities(response.data);
       })
@@ -147,25 +145,25 @@ function Itinerary() {
 
     try {
       if (editingActivityId !== null) {
-        await axios.put(
-          `${API_URL}/itinerary/${editingActivityId}`,
+        await api.put(
+          `/itinerary/${editingActivityId}`,
           activityData
         );
 
-        const response = await axios.get(
-          `${API_URL}/itinerary/${selectedTrip}`
+        const response = await api.get(
+          `/itinerary/${selectedTrip}`
         );
 
         setActivities(response.data);
         setEditingActivityId(null);
       } else {
-        await axios.post(`${API_URL}/itinerary`, {
+        await api.post("/itinerary", {
           trip_id: Number(selectedTrip),
           ...activityData,
         });
 
-        const response = await axios.get(
-          `${API_URL}/itinerary/${selectedTrip}`
+        const response = await api.get(
+          `/itinerary/${selectedTrip}`
         );
 
         setActivities(response.data);
@@ -505,4 +503,3 @@ function Itinerary() {
 }
 
 export default Itinerary;
-

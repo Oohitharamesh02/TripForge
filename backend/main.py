@@ -2,14 +2,15 @@
 import os
 import re
 import hmac
-import json
-import base64
 import hashlib
 import secrets
 
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
+from typing import Optional
 
+import jwt
+from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -19,9 +20,20 @@ from database import SessionLocal, Base, engine
 from models import Trip, ItineraryActivity, User
 
 
+# Environment configuration
+load_dotenv()
+
+SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+
+if not SECRET_KEY:
+    raise RuntimeError("JWT_SECRET_KEY is missing from backend/.env")
+
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_HOURS = 24
+
+
 app = FastAPI()
 
-# Create database tables if they do not exist
 Base.metadata.create_all(bind=engine)
 
 
@@ -34,7 +46,7 @@ app.add_middleware(
         "http://localhost:5175",
         "http://localhost:5176",
         "http://localhost:5177",
-        "http://localhost:5178"
+        "http://localhost:5178",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -59,7 +71,7 @@ def hash_password(password: str):
         "sha256",
         password.encode("utf-8"),
         salt.encode("utf-8"),
-        600000
+        600000,
     )
 
     return f"{salt}${hashed_password.hex()}"
@@ -73,107 +85,76 @@ def verify_password(password: str, stored_password: str):
             "sha256",
             password.encode("utf-8"),
             salt.encode("utf-8"),
-            600000
+            600000,
         )
 
         return hmac.compare_digest(new_hash.hex(), saved_hash)
 
-    except ValueError:
+    except (ValueError, AttributeError):
         return False
 
 
-# Simple Signed Login Token
-SECRET_KEY = os.getenv("SECRET_KEY", "tripforge-development-secret-change-this")
-
-
+# JWT Token Creation
 def create_token(user_id: int):
     payload = {
-        "user_id": user_id,
-        "expires": int(
-            (datetime.now(timezone.utc) + timedelta(hours=24)).timestamp()
-        )
+        "sub": str(user_id),
+        "exp": datetime.now(timezone.utc)
+        + timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS),
     }
 
-    payload_bytes = json.dumps(payload).encode("utf-8")
-
-    encoded_payload = base64.urlsafe_b64encode(
-        payload_bytes
-    ).decode("utf-8").rstrip("=")
-
-    signature = hmac.new(
-        SECRET_KEY.encode("utf-8"),
-        encoded_payload.encode("utf-8"),
-        hashlib.sha256
-    ).hexdigest()
-
-    return f"{encoded_payload}.{signature}"
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
+# JWT Authentication
 def get_current_user(
-    authorization: str = Header(None),
-    db: Session = Depends(get_db)
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
 ):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
-            detail="Please login first"
+            detail="Please login first",
         )
 
-    token = authorization.replace("Bearer ", "", 1)
+    token = authorization.split(" ", 1)[1]
 
     try:
-        encoded_payload, received_signature = token.split(".")
-
-        expected_signature = hmac.new(
-            SECRET_KEY.encode("utf-8"),
-            encoded_payload.encode("utf-8"),
-            hashlib.sha256
-        ).hexdigest()
-
-        if not hmac.compare_digest(
-            received_signature,
-            expected_signature
-        ):
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid login token"
-            )
-
-        padded_payload = encoded_payload + "=" * (
-            -len(encoded_payload) % 4
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
         )
 
-        payload = json.loads(
-            base64.urlsafe_b64decode(padded_payload)
-        )
+        user_id = payload.get("sub")
 
-        if payload["expires"] < int(
-            datetime.now(timezone.utc).timestamp()
-        ):
+        if not user_id:
             raise HTTPException(
                 status_code=401,
-                detail="Login session expired"
+                detail="Invalid login token",
             )
 
         user = db.query(User).filter(
-            User.id == payload["user_id"]
+            User.id == int(user_id)
         ).first()
 
         if user is None:
             raise HTTPException(
                 status_code=401,
-                detail="User not found"
+                detail="User not found",
             )
 
         return user
 
-    except HTTPException:
-        raise
-
-    except Exception:
+    except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=401,
-            detail="Invalid login token"
+            detail="Login session expired",
+        )
+
+    except (jwt.InvalidTokenError, ValueError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid login token",
         )
 
 
@@ -199,7 +180,7 @@ class TripCreate(BaseModel):
     budget: Decimal
 
 
-# Itinerary Create Schema
+# Itinerary Schemas
 class ItineraryCreate(BaseModel):
     trip_id: int
     date: date
@@ -207,7 +188,6 @@ class ItineraryCreate(BaseModel):
     destination: str
 
 
-# Itinerary Update Schema
 class ItineraryUpdate(BaseModel):
     date: date
     activity: str
@@ -223,32 +203,31 @@ def home():
 # SIGNUP API
 @app.post("/auth/signup", status_code=201)
 def signup(data: SignupCreate, db: Session = Depends(get_db)):
-
     full_name = data.fullName.strip()
     email = data.email.strip().lower()
 
     if not full_name:
         raise HTTPException(
             status_code=400,
-            detail="Full name is required"
+            detail="Full name is required",
         )
 
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise HTTPException(
             status_code=400,
-            detail="Please enter a valid email address"
+            detail="Please enter a valid email address",
         )
 
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(
             status_code=409,
-            detail="Email is already registered"
+            detail="Email is already registered",
         )
 
     if data.password != data.confirmPassword:
         raise HTTPException(
             status_code=400,
-            detail="Passwords do not match"
+            detail="Passwords do not match",
         )
 
     if (
@@ -260,13 +239,13 @@ def signup(data: SignupCreate, db: Session = Depends(get_db)):
     ):
         raise HTTPException(
             status_code=400,
-            detail="Password does not meet the requirements"
+            detail="Password does not meet the requirements",
         )
 
     new_user = User(
         full_name=full_name,
         email=email,
-        password=hash_password(data.password)
+        password=hash_password(data.password),
     )
 
     db.add(new_user)
@@ -278,15 +257,14 @@ def signup(data: SignupCreate, db: Session = Depends(get_db)):
         "user": {
             "id": new_user.id,
             "full_name": new_user.full_name,
-            "email": new_user.email
-        }
+            "email": new_user.email,
+        },
     }
 
 
 # LOGIN API
 @app.post("/auth/login")
 def login(data: LoginCreate, db: Session = Depends(get_db)):
-
     email = data.email.strip().lower()
 
     user = db.query(User).filter(
@@ -295,11 +273,11 @@ def login(data: LoginCreate, db: Session = Depends(get_db)):
 
     if user is None or not verify_password(
         data.password,
-        user.password
+        user.password,
     ):
         raise HTTPException(
             status_code=401,
-            detail="Invalid email or password"
+            detail="Invalid email or password",
         )
 
     return {
@@ -309,8 +287,8 @@ def login(data: LoginCreate, db: Session = Depends(get_db)):
         "user": {
             "id": user.id,
             "full_name": user.full_name,
-            "email": user.email
-        }
+            "email": user.email,
+        },
     }
 
 
@@ -320,13 +298,16 @@ def get_me(current_user: User = Depends(get_current_user)):
     return {
         "id": current_user.id,
         "full_name": current_user.full_name,
-        "email": current_user.email
+        "email": current_user.email,
     }
 
 
-# GET API - Fetch all trips
+# GET ALL TRIPS - PROTECTED
 @app.get("/trips")
-def get_trips(db: Session = Depends(get_db)):
+def get_trips(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     all_trips = db.query(Trip).all()
 
     return [
@@ -336,21 +317,25 @@ def get_trips(db: Session = Depends(get_db)):
             "destination": trip.destination,
             "start_date": trip.start_date,
             "end_date": trip.end_date,
-            "budget": trip.budget
+            "budget": trip.budget,
         }
         for trip in all_trips
     ]
 
 
-# POST API - Create a new trip
+# CREATE TRIP - PROTECTED
 @app.post("/trips", status_code=201)
-def create_trip(trip: TripCreate, db: Session = Depends(get_db)):
+def create_trip(
+    trip: TripCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     new_trip = Trip(
         name=trip.name,
         destination=trip.destination,
         start_date=trip.start_date,
         end_date=trip.end_date,
-        budget=trip.budget
+        budget=trip.budget,
     )
 
     db.add(new_trip)
@@ -364,16 +349,17 @@ def create_trip(trip: TripCreate, db: Session = Depends(get_db)):
         "destination": new_trip.destination,
         "start_date": new_trip.start_date,
         "end_date": new_trip.end_date,
-        "budget": new_trip.budget
+        "budget": new_trip.budget,
     }
 
 
-# PUT API - Update an existing trip
+# UPDATE TRIP - PROTECTED
 @app.put("/trips/{trip_id}")
 def update_trip(
     trip_id: int,
     trip: TripCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     existing_trip = db.query(Trip).filter(
         Trip.id == trip_id
@@ -382,7 +368,7 @@ def update_trip(
     if existing_trip is None:
         raise HTTPException(
             status_code=404,
-            detail="Trip not found"
+            detail="Trip not found",
         )
 
     existing_trip.name = trip.name
@@ -401,15 +387,16 @@ def update_trip(
         "destination": existing_trip.destination,
         "start_date": existing_trip.start_date,
         "end_date": existing_trip.end_date,
-        "budget": existing_trip.budget
+        "budget": existing_trip.budget,
     }
 
 
-# POST API - Add itinerary activity
+# CREATE ITINERARY - PROTECTED
 @app.post("/itinerary", status_code=201)
 def create_itinerary(
     activity: ItineraryCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     existing_trip = db.query(Trip).filter(
         Trip.id == activity.trip_id
@@ -418,14 +405,14 @@ def create_itinerary(
     if existing_trip is None:
         raise HTTPException(
             status_code=404,
-            detail="Trip not found"
+            detail="Trip not found",
         )
 
     new_activity = ItineraryActivity(
         trip_id=activity.trip_id,
         date=activity.date,
         activity=activity.activity,
-        destination=activity.destination
+        destination=activity.destination,
     )
 
     db.add(new_activity)
@@ -438,15 +425,16 @@ def create_itinerary(
         "trip_id": new_activity.trip_id,
         "date": new_activity.date,
         "activity": new_activity.activity,
-        "destination": new_activity.destination
+        "destination": new_activity.destination,
     }
 
 
-# GET API - Fetch itinerary activities for a trip
+# GET ITINERARY - PROTECTED
 @app.get("/itinerary/{trip_id}")
 def get_itinerary(
     trip_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     existing_trip = db.query(Trip).filter(
         Trip.id == trip_id
@@ -455,7 +443,7 @@ def get_itinerary(
     if existing_trip is None:
         raise HTTPException(
             status_code=404,
-            detail="Trip not found"
+            detail="Trip not found",
         )
 
     activities = db.query(ItineraryActivity).filter(
@@ -468,18 +456,19 @@ def get_itinerary(
             "trip_id": activity.trip_id,
             "date": activity.date,
             "activity": activity.activity,
-            "destination": activity.destination
+            "destination": activity.destination,
         }
         for activity in activities
     ]
 
 
-# PUT API - Update an existing itinerary activity
+# UPDATE ITINERARY - PROTECTED
 @app.put("/itinerary/{activity_id}")
 def update_itinerary(
     activity_id: int,
     activity: ItineraryUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     existing_activity = db.query(ItineraryActivity).filter(
         ItineraryActivity.id == activity_id
@@ -488,7 +477,7 @@ def update_itinerary(
     if existing_activity is None:
         raise HTTPException(
             status_code=404,
-            detail="Itinerary activity not found"
+            detail="Itinerary activity not found",
         )
 
     existing_activity.date = activity.date
@@ -504,5 +493,5 @@ def update_itinerary(
         "trip_id": existing_activity.trip_id,
         "date": existing_activity.date,
         "activity": existing_activity.activity,
-        "destination": existing_activity.destination
+        "destination": existing_activity.destination,
     }

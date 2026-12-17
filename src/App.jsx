@@ -13,7 +13,7 @@ import AddTrip from "./features/trips/pages/AddTrip";
 import Itinerary from "./features/itinerary/pages/Itinerary";
 
 function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("access_token");
 
   if (!token) {
     return <Navigate to="/login" replace />;

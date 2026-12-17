@@ -6,6 +6,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { Eye, EyeOff, Plane } from "lucide-react";
 
 import { loginSchema } from "../schema/loginSchema";
+import api from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -42,30 +43,22 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      const response = await api.post("/auth/login", data);
+      const result = response.data;
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "Login failed"
-        );
-      }
-
-      localStorage.setItem("token", result.access_token);
+      // Store JWT token for authenticated API requests
+      localStorage.setItem("access_token", result.access_token);
       localStorage.setItem("user", JSON.stringify(result.user));
 
       navigate("/", { replace: true });
     } catch (error) {
-      setApiError(error.message || "Unable to connect to the server");
+      const detail = error.response?.data?.detail;
+
+      setApiError(
+        typeof detail === "string"
+          ? detail
+          : "Login failed. Please check your credentials."
+      );
     } finally {
       setLoading(false);
     }
@@ -127,6 +120,7 @@ function Login() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-3 text-slate-500 hover:text-slate-800"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
                       <EyeOff size={20} />
