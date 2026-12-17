@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Eye, EyeOff, Plane, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, Plane } from "lucide-react";
 
 import { signupSchema } from "../schema/signupSchema";
 import { Button } from "../../../components/ui/button";
@@ -22,7 +22,6 @@ function Signup() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [passwordValue, setPasswordValue] = useState("");
   const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -40,49 +39,12 @@ function Signup() {
     },
   });
 
-  const passwordRequirements = [
-    {
-      label: "At least 8 characters",
-      valid: passwordValue.length >= 8,
-    },
-    {
-      label: "Uppercase and lowercase letters",
-      valid: /[A-Z]/.test(passwordValue) && /[a-z]/.test(passwordValue),
-    },
-    {
-      label: "At least one number",
-      valid: /[0-9]/.test(passwordValue),
-    },
-    {
-      label: "At least one special character",
-      valid: /[^A-Za-z0-9]/.test(passwordValue),
-    },
-  ];
-
-  const passedRequirements = passwordRequirements.filter(
-    (item) => item.valid
-  ).length;
-
-  const strength =
-    passedRequirements <= 1
-      ? "Weak"
-      : passedRequirements <= 3
-      ? "Medium"
-      : "Strong";
-
-  const strengthColor =
-    strength === "Weak"
-      ? "bg-red-500"
-      : strength === "Medium"
-      ? "bg-yellow-500"
-      : "bg-green-500";
-
   const onSubmit = async (data) => {
     setApiError("");
     setLoading(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:8001/auth/signup", {
+      const response = await fetch("http://127.0.0.1:8000/auth/signup", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -93,7 +55,11 @@ function Signup() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.detail || "Account creation failed");
+        throw new Error(
+          typeof result.detail === "string"
+            ? result.detail
+            : "Account creation failed"
+        );
       }
 
       navigate("/login", {
@@ -102,9 +68,7 @@ function Signup() {
         },
       });
     } catch (error) {
-      setApiError(
-        error.message || "Unable to connect to the server"
-      );
+      setApiError(error.message || "Unable to connect to the server");
     } finally {
       setLoading(false);
     }
@@ -113,7 +77,6 @@ function Signup() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-8">
       <div className="w-full max-w-md">
-
         <div className="flex items-center justify-center gap-3 mb-6">
           <div className="w-11 h-11 flex items-center justify-center rounded-xl bg-blue-600">
             <Plane size={25} className="text-white" />
@@ -137,7 +100,6 @@ function Signup() {
 
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
 
@@ -173,16 +135,14 @@ function Signup() {
                     placeholder="Enter your password"
                     className="h-11 pr-12"
                     error={errors.password?.message}
-                    {...register("password", {
-                      onChange: (event) =>
-                        setPasswordValue(event.target.value),
-                    })}
+                    {...register("password")}
                   />
 
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-3 text-slate-500"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
                       <EyeOff size={20} />
@@ -190,48 +150,6 @@ function Signup() {
                       <Eye size={20} />
                     )}
                   </button>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <Label>Password Strength</Label>
-                  <span className="text-sm font-medium text-slate-600">
-                    {passwordValue ? strength : ""}
-                  </span>
-                </div>
-
-                <div className="flex gap-2">
-                  {[1, 2, 3].map((item) => (
-                    <div
-                      key={item}
-                      className={`h-1.5 flex-1 rounded-full ${
-                        passwordValue &&
-                        (strength === "Strong" ||
-                          (strength === "Medium" && item <= 2) ||
-                          (strength === "Weak" && item === 1))
-                          ? strengthColor
-                          : "bg-slate-200"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="space-y-1">
-                  {passwordRequirements.map((item) => (
-                    <div
-                      key={item.label}
-                      className="flex items-center gap-2 text-xs text-slate-500"
-                    >
-                      <CheckCircle2
-                        size={14}
-                        className={
-                          item.valid ? "text-green-600" : "text-slate-300"
-                        }
-                      />
-                      {item.label}
-                    </div>
-                  ))}
                 </div>
               </div>
 
@@ -254,6 +172,11 @@ function Signup() {
                       setShowConfirmPassword(!showConfirmPassword)
                     }
                     className="absolute right-3 top-3 text-slate-500"
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
                   >
                     {showConfirmPassword ? (
                       <EyeOff size={20} />
@@ -285,11 +208,9 @@ function Signup() {
                   Login
                 </Link>
               </p>
-
             </form>
           </CardContent>
         </Card>
-
       </div>
     </div>
   );

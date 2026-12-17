@@ -42,7 +42,7 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:8001/auth/login", {
+      const response = await fetch("http://127.0.0.1:8000/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -53,7 +53,11 @@ function Login() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.detail || "Login failed");
+        throw new Error(
+          typeof result.detail === "string"
+            ? result.detail
+            : "Login failed"
+        );
       }
 
       localStorage.setItem("token", result.access_token);
@@ -70,7 +74,6 @@ function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-8">
       <div className="w-full max-w-md">
-
         <div className="flex items-center justify-center gap-3 mb-8">
           <div className="w-11 h-11 flex items-center justify-center rounded-xl bg-blue-600">
             <Plane size={25} className="text-white" />
@@ -94,7 +97,6 @@ function Login() {
 
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
 
@@ -164,11 +166,9 @@ function Login() {
                   Sign Up
                 </Link>
               </p>
-
             </form>
           </CardContent>
         </Card>
-
       </div>
     </div>
   );
