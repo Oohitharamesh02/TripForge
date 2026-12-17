@@ -55,9 +55,9 @@ function Sidebar() {
         </nav>
       </div>
 
-      {/* Mobile Bottom Navigation - Icons Only */}
+      {/* Mobile Bottom Navigation - Always Visible */}
       <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 h-[68px] border-t border-slate-700 bg-slate-900 shadow-lg">
-        <div className="flex h-full items-center justify-around px-2">
+        <nav className="flex h-full items-center justify-around px-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
 
@@ -78,7 +78,7 @@ function Sidebar() {
               </NavLink>
             );
           })}
-        </div>
+        </nav>
       </div>
     </>
   );

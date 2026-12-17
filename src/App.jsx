@@ -15,44 +15,17 @@ function App() {
       <div className="flex min-h-screen bg-white">
         <Sidebar />
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 pb-[68px] sm:pb-0">
           <Navbar />
 
           <Routes>
-            <Route
-              path="/"
-              element={<Dashboard activePage="Dashboard" />}
-            />
-
-            <Route
-              path="/trips"
-              element={<Trips />}
-            />
-
-            <Route
-              path="/trips/add"
-              element={<AddTrip />}
-            />
-
-            <Route
-              path="/trips/:tripId/edit"
-              element={<AddTrip />}
-            />
-
-            <Route
-              path="/itinerary"
-              element={<Itinerary />}
-            />
-
-            <Route
-              path="/destinations"
-              element={<Dashboard activePage="Destinations" />}
-            />
-
-            <Route
-              path="/expenses"
-              element={<Dashboard activePage="Expenses" />}
-            />
+            <Route path="/" element={<Dashboard activePage="Dashboard" />} />
+            <Route path="/trips" element={<Trips />} />
+            <Route path="/trips/add" element={<AddTrip />} />
+            <Route path="/trips/:tripId/edit" element={<AddTrip />} />
+            <Route path="/itinerary" element={<Itinerary />} />
+            <Route path="/destinations" element={<Dashboard activePage="Destinations" />} />
+            <Route path="/expenses" element={<Dashboard activePage="Expenses" />} />
           </Routes>
         </div>
       </div>
