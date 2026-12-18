@@ -27,7 +27,7 @@ function MainLayout() {
     <div className="flex min-h-screen bg-white">
       <Sidebar />
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 pb-[68px] sm:pb-0">
         <Navbar />
 
         <Routes>
