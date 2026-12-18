@@ -11,19 +11,20 @@ import {
   MapPin,
   Wallet,
   CalendarDays,
+  Plus,
 } from "lucide-react";
 
 import tripSchema from "../schema/schema";
 
-import { Input } from "../../../ui/input";
-import { Label } from "../../../ui/label";
-import { Calendar } from "../../../ui/calendar";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { Calendar } from "../../../components/ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "../../../ui/popover";
-import { Button } from "../../../ui/button";
+} from "../../../components/ui/popover";
+import { Button } from "../../../components/ui/button";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -148,8 +149,8 @@ function AddTrip() {
       <div className="w-full min-w-0">
 
         {/* Heading and Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-          <h2 className="text-2xl font-bold text-black">
+        <div className="flex w-full items-center justify-between gap-2 mb-4">
+          <h2 className="text-lg sm:text-2xl font-bold text-black min-w-0">
             {selectedTrip ? "Edit Trip Details" : "Add New Trip"}
           </h2>
 
@@ -157,8 +158,9 @@ function AddTrip() {
             type="submit"
             form="add-trip-form"
             disabled={isSubmitting}
-            className="h-11 w-full sm:w-auto px-6 bg-blue-600 text-base text-white hover:bg-blue-700"
+            className="h-9 w-auto shrink-0 gap-1 px-2.5 text-xs bg-blue-600 text-white hover:bg-blue-700 sm:h-11 sm:px-6 sm:text-base"
           >
+            <Plus size={15} />
             {isSubmitting
               ? "Saving..."
               : selectedTrip
