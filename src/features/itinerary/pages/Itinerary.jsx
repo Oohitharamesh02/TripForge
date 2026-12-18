@@ -54,17 +54,23 @@ function Itinerary() {
   const [editingActivityId, setEditingActivityId] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const currentTrip = trips.find(
+    (trip) => trip.id === Number(selectedTrip)
+  );
+
   const {
     control,
     register,
     handleSubmit,
     setValue,
     reset,
-    setError,
-    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(itinerarySchema),
+    context: {
+      startDate: currentTrip?.start_date,
+      endDate: currentTrip?.end_date,
+    },
     defaultValues: {
       date: "",
       activity: "",
@@ -93,11 +99,7 @@ function Itinerary() {
       });
   }, []);
 
-  const currentTrip = trips.find(
-    (trip) => trip.id === Number(selectedTrip)
-  );
-
-  // Fetch itinerary activities
+  // Fetch itinerary activities for selected trip
   useEffect(() => {
     if (!selectedTrip) {
       setActivities([]);
@@ -122,21 +124,6 @@ function Itinerary() {
 
   // Add or update activity
   const handleAddActivity = async (data) => {
-    clearErrors();
-
-    if (
-      !currentTrip ||
-      data.date < currentTrip.start_date ||
-      data.date > currentTrip.end_date
-    ) {
-      setError("date", {
-        type: "manual",
-        message: "Please select a date within your trip dates",
-      });
-
-      return;
-    }
-
     const activityData = {
       date: data.date,
       activity: data.activity.trim(),
@@ -174,8 +161,6 @@ function Itinerary() {
         activity: "",
         destination: "",
       });
-
-      clearErrors();
     } catch (error) {
       console.log("Error saving activity:", error);
       alert("Unable to save activity. Please try again.");
@@ -191,7 +176,6 @@ function Itinerary() {
     });
 
     setEditingActivityId(item.id);
-    clearErrors();
   };
 
   const sortedActivities = [...activities]
@@ -203,7 +187,6 @@ function Itinerary() {
 
   return (
     <CardContent className="min-w-0 space-y-4 p-3 sm:space-y-6 sm:p-6">
-
       {/* Page Heading */}
       <CardHeader className="border-b border-slate-200 px-0 pb-4 sm:pb-5">
         <CardTitle className="text-2xl font-bold text-slate-800">
@@ -235,13 +218,14 @@ function Itinerary() {
               value={selectedTrip}
               onValueChange={(value) => {
                 setSelectedTrip(value);
+
                 reset({
                   date: "",
                   activity: "",
                   destination: "",
                 });
+
                 setEditingActivityId(null);
-                clearErrors();
               }}
             >
               <SelectTrigger className="h-14 w-full bg-white text-base sm:h-16 md:w-[340px]">
@@ -294,15 +278,28 @@ function Itinerary() {
 
           {/* Add Activity */}
           <Card className="min-w-0">
-            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 p-4 pb-2 sm:p-6 sm:pb-3">
               <CardTitle className="text-xl font-semibold">
                 {editingActivityId !== null ? "Edit Activity" : "Add Activity"}
               </CardTitle>
+
+              <Button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSubmit(handleAddActivity)}
+                className="h-10 shrink-0 border-0 bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 sm:px-4"
+              >
+                <Plus size={18} />
+                {isSubmitting
+                  ? "Saving..."
+                  : editingActivityId !== null
+                    ? "Update Activity"
+                    : "Add Activity"}
+              </Button>
             </CardHeader>
 
             <CardContent className="p-4 pt-2 sm:p-6 sm:pt-3">
-              <CardContent className="grid min-w-0 grid-cols-1 items-end gap-4 p-0 md:grid-cols-2 xl:grid-cols-4">
-
+              <CardContent className="grid min-w-0 grid-cols-1 items-end gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
                 {/* Date */}
                 <CardContent className="min-w-0 space-y-2 p-0">
                   <Label className="flex items-center gap-2 text-lg font-semibold text-slate-700">
@@ -360,22 +357,6 @@ function Itinerary() {
                     error={errors.destination?.message}
                   />
                 </CardContent>
-
-                {/* Add or Update Button */}
-                <Button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={handleSubmit(handleAddActivity)}
-                  className="h-12 w-full border-0 bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700"
-                >
-                  <Plus size={18} />
-
-                  {isSubmitting
-                    ? "Saving..."
-                    : editingActivityId !== null
-                      ? "Update Activity"
-                      : "Add Activity"}
-                </Button>
               </CardContent>
             </CardContent>
           </Card>
