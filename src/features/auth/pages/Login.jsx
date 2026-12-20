@@ -1,11 +1,10 @@
-
 import { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Eye, EyeOff, Plane } from "lucide-react";
 
-import { loginSchema } from "../schema/loginSchema";
+import { loginSchema } from "../schema";
 import api from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -20,7 +19,6 @@ import {
 
 function Login() {
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [showPassword, setShowPassword] = useState(false);
   const [apiError, setApiError] = useState("");
@@ -46,11 +44,11 @@ function Login() {
       const response = await api.post("/auth/login", data);
       const result = response.data;
 
-      // Store JWT token for authenticated API requests
       localStorage.setItem("access_token", result.access_token);
       localStorage.setItem("user", JSON.stringify(result.user));
 
-      navigate("/", { replace: true });
+      setLoading(false);
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       const detail = error.response?.data?.detail;
 
@@ -59,16 +57,16 @@ function Login() {
           ? detail
           : "Login failed. Please check your credentials."
       );
-    } finally {
+
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-8">
+    <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-8">
       <div className="w-full max-w-md">
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <div className="w-11 h-11 flex items-center justify-center rounded-xl bg-blue-600">
+        <div className="mb-8 flex items-center justify-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600">
             <Plane size={25} className="text-white" />
           </div>
 
@@ -77,8 +75,8 @@ function Login() {
           </h1>
         </div>
 
-        <Card className="w-full bg-white shadow-lg border-0">
-          <CardHeader className="text-center space-y-2">
+        <Card className="w-full border-0 bg-white shadow-lg">
+          <CardHeader className="space-y-2 text-center">
             <CardTitle className="text-2xl font-bold text-slate-900">
               Welcome Back!
             </CardTitle>
@@ -116,37 +114,28 @@ function Login() {
                     {...register("password")}
                   />
 
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-3 text-slate-500 hover:text-slate-800"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? (
-                      <EyeOff size={20} />
-                    ) : (
-                      <Eye size={20} />
-                    )}
-                  </button>
+                    {showPassword && <EyeOff size={20} />}
+                    {!showPassword && <Eye size={20} />}
+                  </Button>
                 </div>
               </div>
 
-              {location.state?.message && (
-                <p className="text-sm text-green-600">
-                  {location.state.message}
-                </p>
-              )}
-
               {apiError && (
-                <p className="text-sm text-red-600">
-                  {apiError}
-                </p>
+                <p className="text-sm text-red-600">{apiError}</p>
               )}
 
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white"
+                className="h-11 w-full bg-blue-600 text-white hover:bg-blue-700"
               >
                 {loading ? "Logging in..." : "Login"}
               </Button>

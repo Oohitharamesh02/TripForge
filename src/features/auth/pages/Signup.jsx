@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Eye, EyeOff, Plane } from "lucide-react";
 
-import { signupSchema } from "../schema/signupSchema";
+import { signupSchema } from "../schema";
 import api from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -47,11 +47,8 @@ function Signup() {
     try {
       await api.post("/auth/signup", data);
 
-      navigate("/login", {
-        state: {
-          message: "Account created successfully! Please login.",
-        },
-      });
+      setLoading(false);
+      navigate("/login", { replace: true });
     } catch (error) {
       const detail = error.response?.data?.detail;
 
@@ -60,7 +57,7 @@ function Signup() {
           ? detail
           : "Unable to create account. Please try again."
       );
-    } finally {
+
       setLoading(false);
     }
   };
@@ -129,18 +126,17 @@ function Signup() {
                     {...register("password")}
                   />
 
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-3 text-slate-500"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? (
-                      <EyeOff size={20} />
-                    ) : (
-                      <Eye size={20} />
-                    )}
-                  </button>
+                    {showPassword && <EyeOff />}
+                    {!showPassword && <Eye />}
+                  </Button>
                 </div>
               </div>
 
@@ -157,24 +153,23 @@ function Signup() {
                     {...register("confirmPassword")}
                   />
 
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() =>
                       setShowConfirmPassword(!showConfirmPassword)
                     }
-                    className="absolute right-3 top-3 text-slate-500"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500"
                     aria-label={
                       showConfirmPassword
                         ? "Hide confirm password"
                         : "Show confirm password"
                     }
                   >
-                    {showConfirmPassword ? (
-                      <EyeOff size={20} />
-                    ) : (
-                      <Eye size={20} />
-                    )}
-                  </button>
+                    {showConfirmPassword && <EyeOff />}
+                    {!showConfirmPassword && <Eye />}
+                  </Button>
                 </div>
               </div>
 

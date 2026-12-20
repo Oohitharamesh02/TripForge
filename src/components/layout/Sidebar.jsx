@@ -11,7 +11,7 @@ import { NavLink } from "react-router-dom";
 
 function Sidebar() {
   const menuItems = [
-    { name: "Dashboard", path: "/", icon: House },
+    { name: "Dashboard", path: "/dashboard", icon: House },
     { name: "Trips", path: "/trips", icon: Plane },
     { name: "Itinerary", path: "/itinerary", icon: CalendarDays },
     { name: "Destinations", path: "/destinations", icon: MapPin },
@@ -37,7 +37,6 @@ function Sidebar() {
               <NavLink
                 key={item.name}
                 to={item.path}
-                end={item.path === "/"}
                 title={item.name}
                 aria-label={item.name}
                 className={({ isActive }) =>
@@ -65,7 +64,6 @@ function Sidebar() {
               <NavLink
                 key={item.name}
                 to={item.path}
-                end={item.path === "/"}
                 title={item.name}
                 aria-label={item.name}
                 className={({ isActive }) =>

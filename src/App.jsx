@@ -32,7 +32,7 @@ function MainLayout() {
 
         <Routes>
           <Route
-            path="/"
+            path="/dashboard"
             element={<Dashboard activePage="Dashboard" />}
           />
 
@@ -51,7 +51,10 @@ function MainLayout() {
             element={<Dashboard activePage="Expenses" />}
           />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to="/dashboard" replace />}
+          />
         </Routes>
       </div>
     </div>
