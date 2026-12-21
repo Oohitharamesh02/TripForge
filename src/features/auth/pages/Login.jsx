@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -122,8 +123,11 @@ function Login() {
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword && <EyeOff size={20} />}
-                    {!showPassword && <Eye size={20} />}
+                    {showPassword ? (
+                      <Eye size={20} />
+                    ) : (
+                      <EyeOff size={20} />
+                    )}
                   </Button>
                 </div>
               </div>

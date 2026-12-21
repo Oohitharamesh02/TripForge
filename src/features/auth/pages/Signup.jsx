@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Eye, EyeOff, Plane } from "lucide-react";
+import { Eye, EyeOff, Plane, CheckCircle2, Circle } from "lucide-react";
 
 import { signupSchema } from "../schema";
 import api from "../../../lib/api";
@@ -25,10 +25,12 @@ function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isPasswordFocused, setIsPasswordFocused] = useState(false);
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: yupResolver(signupSchema),
@@ -39,6 +41,36 @@ function Signup() {
       confirmPassword: "",
     },
   });
+
+  const passwordValue = watch("password", "");
+
+  const showPasswordRequirements =
+    isPasswordFocused && passwordValue.length > 0;
+
+  const passwordRules = [
+    {
+      label: "Minimum 8 characters",
+      valid: passwordValue.length >= 8,
+    },
+    {
+      label: "At least one uppercase letter (A–Z)",
+      valid: /[A-Z]/.test(passwordValue),
+    },
+    {
+      label: "At least one lowercase letter (a–z)",
+      valid: /[a-z]/.test(passwordValue),
+    },
+    {
+      label: "At least one number (0–9)",
+      valid: /[0-9]/.test(passwordValue),
+    },
+    {
+      label: "At least one special character (!@#$)",
+      valid: /[^A-Za-z0-9]/.test(passwordValue),
+    },
+  ];
+
+  const passwordRegistration = register("password");
 
   const onSubmit = async (data) => {
     setApiError("");
@@ -123,21 +155,69 @@ function Signup() {
                     placeholder="Enter your password"
                     className="h-11 pr-12"
                     error={errors.password?.message}
-                    {...register("password")}
+                    {...passwordRegistration}
+                    onFocus={() => setIsPasswordFocused(true)}
+                    onBlur={(event) => {
+                      passwordRegistration.onBlur(event);
+                      setIsPasswordFocused(false);
+                    }}
                   />
 
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword && <EyeOff />}
-                    {!showPassword && <Eye />}
+                    {showPassword ? (
+                      <Eye size={20} />
+                    ) : (
+                      <EyeOff size={20} />
+                    )}
                   </Button>
                 </div>
+
+                {showPasswordRequirements && (
+                  <div className="mt-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+                    <p className="mb-2 text-sm font-medium text-slate-700">
+                      Password must contain:
+                    </p>
+
+                    <ul className="space-y-1.5">
+                      {passwordRules.map((rule) => (
+                        <li
+                          key={rule.label}
+                          className="flex items-center gap-2 text-sm"
+                        >
+                          {rule.valid ? (
+                            <CheckCircle2
+                              size={16}
+                              className="shrink-0 text-green-600"
+                            />
+                          ) : (
+                            <Circle
+                              size={16}
+                              className="shrink-0 text-slate-400"
+                            />
+                          )}
+
+                          <span
+                            className={
+                              rule.valid
+                                ? "text-green-700"
+                                : "text-slate-600"
+                            }
+                          >
+                            {rule.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -167,8 +247,11 @@ function Signup() {
                         : "Show confirm password"
                     }
                   >
-                    {showConfirmPassword && <EyeOff />}
-                    {!showConfirmPassword && <Eye />}
+                    {showConfirmPassword ? (
+                      <Eye size={20} />
+                    ) : (
+                      <EyeOff size={20} />
+                    )}
                   </Button>
                 </div>
               </div>
