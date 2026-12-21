@@ -12,10 +12,12 @@ import Trips from "./features/trips/pages/Trips";
 import AddTrip from "./features/trips/pages/AddTrip";
 import Itinerary from "./features/itinerary/pages/Itinerary";
 
-function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("access_token");
+import { useAuth } from "./context/AuthContext";
 
-  if (!token) {
+function ProtectedRoute({ children }) {
+  const { accessToken } = useAuth();
+
+  if (!accessToken) {
     return <Navigate to="/login" replace />;
   }
 

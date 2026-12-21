@@ -6,6 +6,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { Eye, EyeOff, Plane } from "lucide-react";
 
 import { loginSchema } from "../schema";
+import { useAuth } from "../../../context/AuthContext";
 import api from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -20,6 +21,7 @@ import {
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [apiError, setApiError] = useState("");
@@ -45,8 +47,7 @@ function Login() {
       const response = await api.post("/auth/login", data);
       const result = response.data;
 
-      localStorage.setItem("access_token", result.access_token);
-      localStorage.setItem("user", JSON.stringify(result.user));
+      login(result.access_token, result.user);
 
       setLoading(false);
       navigate("/dashboard", { replace: true });

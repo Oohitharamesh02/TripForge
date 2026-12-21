@@ -1,9 +1,15 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Eye, EyeOff, Plane, CheckCircle2, Circle } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Plane,
+  CheckCircle2,
+  Circle,
+} from "lucide-react";
 
 import { signupSchema } from "../schema";
 import api from "../../../lib/api";
@@ -30,7 +36,7 @@ function Signup() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm({
     resolver: yupResolver(signupSchema),
@@ -42,7 +48,11 @@ function Signup() {
     },
   });
 
-  const passwordValue = watch("password", "");
+  const passwordValue = useWatch({
+    control,
+    name: "password",
+    defaultValue: "",
+  });
 
   const showPasswordRequirements =
     isPasswordFocused && passwordValue.length > 0;
@@ -53,15 +63,15 @@ function Signup() {
       valid: passwordValue.length >= 8,
     },
     {
-      label: "At least one uppercase letter (A–Z)",
+      label: "At least one uppercase letter (A-Z)",
       valid: /[A-Z]/.test(passwordValue),
     },
     {
-      label: "At least one lowercase letter (a–z)",
+      label: "At least one lowercase letter (a-z)",
       valid: /[a-z]/.test(passwordValue),
     },
     {
-      label: "At least one number (0–9)",
+      label: "At least one number (0-9)",
       valid: /[0-9]/.test(passwordValue),
     },
     {
@@ -200,7 +210,7 @@ function Signup() {
                           ) : (
                             <Circle
                               size={16}
-                              className="shrink-0 text-slate-400"
+                              className="shrink-0 text-red-600"
                             />
                           )}
 
@@ -208,7 +218,7 @@ function Signup() {
                             className={
                               rule.valid
                                 ? "text-green-700"
-                                : "text-slate-600"
+                                : "text-red-600"
                             }
                           >
                             {rule.label}

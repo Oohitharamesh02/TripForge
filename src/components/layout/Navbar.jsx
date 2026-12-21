@@ -1,27 +1,25 @@
 
 import { useEffect, useRef, useState } from "react";
-import { User, LogOut, ChevronDown } from "lucide-react";
+import { User, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
 
 function Navbar() {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  let user = {};
-
-  try {
-    user = JSON.parse(localStorage.getItem("user") || "{}");
-  } catch {
-    user = {};
-  }
-
   const userName =
-    user.fullName || user.full_name || user.name || user.username || "My Account";
+    user?.fullName ||
+    user?.full_name ||
+    user?.name ||
+    user?.username ||
+    "My Account";
 
-  const userEmail = user.email || "Email not available";
+  const userEmail = user?.email || "Email not available";
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -41,9 +39,7 @@ function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user");
-
+    logout();
     navigate("/login", { replace: true });
   };
 
@@ -53,20 +49,11 @@ function Navbar() {
         <button
           type="button"
           onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-          className="flex items-center gap-2 rounded-full p-1.5 transition hover:bg-slate-800"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 transition hover:bg-slate-100"
           aria-label="User account menu"
           aria-expanded={isDropdownOpen}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900">
-            <User size={22} />
-          </div>
-
-          <ChevronDown
-            size={18}
-            className={`text-white transition-transform ${
-              isDropdownOpen ? "rotate-180" : ""
-            }`}
-          />
+          <User size={22} />
         </button>
 
         {isDropdownOpen && (
