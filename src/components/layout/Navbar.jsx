@@ -20,9 +20,11 @@ function Navbar() {
     user?.full_name ||
     user?.name ||
     user?.username ||
-    "My Account";
+    "User";
 
   const userEmail = user?.email || "Email not available";
+
+  const profileInitial = userName.trim().charAt(0).toUpperCase() || "U";
 
   const handleLogout = () => {
     logout();
@@ -36,23 +38,24 @@ function Navbar() {
           <Button
             type="button"
             variant="ghost"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 transition hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg font-bold text-slate-900 transition hover:bg-slate-100 hover:text-slate-900"
             aria-label="User account menu"
           >
-            <User size={22} />
+            {profileInitial}
           </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent>
           <div className="flex items-center gap-3 p-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-              <User size={25} />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-blue-600">
+              {profileInitial}
             </div>
 
             <div className="min-w-0">
               <p className="truncate font-semibold text-slate-900">
                 {userName}
               </p>
+
               <p className="truncate text-sm text-slate-500">
                 {userEmail}
               </p>
@@ -61,9 +64,7 @@ function Navbar() {
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem
-            onSelect={() => navigate("/profile")}
-          >
+          <DropdownMenuItem onSelect={() => navigate("/profile")}>
             <User size={18} />
             Profile
           </DropdownMenuItem>

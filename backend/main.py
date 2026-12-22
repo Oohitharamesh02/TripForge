@@ -171,6 +171,12 @@ class LoginCreate(BaseModel):
     password: str
 
 
+# Profile Update Schema
+class ProfileUpdate(BaseModel):
+    fullName: str
+    email: str
+
+
 # Trip Schema
 class TripCreate(BaseModel):
     name: str
@@ -292,13 +298,62 @@ def login(data: LoginCreate, db: Session = Depends(get_db)):
     }
 
 
-# CHECK CURRENT LOGIN
+# GET CURRENT USER PROFILE - PROTECTED
 @app.get("/auth/me")
 def get_me(current_user: User = Depends(get_current_user)):
     return {
         "id": current_user.id,
         "full_name": current_user.full_name,
         "email": current_user.email,
+    }
+
+
+# UPDATE CURRENT USER PROFILE - PROTECTED
+@app.put("/auth/me")
+def update_profile(
+    data: ProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    full_name = data.fullName.strip()
+    email = data.email.strip().lower()
+
+    if not full_name:
+        raise HTTPException(
+            status_code=400,
+            detail="Full name is required",
+        )
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid email address",
+        )
+
+    existing_user = db.query(User).filter(
+        User.email == email,
+        User.id != current_user.id,
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="Email is already registered",
+        )
+
+    current_user.full_name = full_name
+    current_user.email = email
+
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "message": "Profile updated successfully",
+        "user": {
+            "id": current_user.id,
+            "full_name": current_user.full_name,
+            "email": current_user.email,
+        },
     }
 
 
