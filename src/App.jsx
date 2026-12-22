@@ -11,6 +11,7 @@ import Dashboard from "./features/dashboard/pages/Dashboard";
 import Trips from "./features/trips/pages/Trips";
 import AddTrip from "./features/trips/pages/AddTrip";
 import Itinerary from "./features/itinerary/pages/Itinerary";
+import Profile from "./features/profile/pages/Profile";
 
 import { useAuth } from "./context/AuthContext";
 
@@ -42,6 +43,8 @@ function MainLayout() {
           <Route path="/trips/add" element={<AddTrip />} />
           <Route path="/trips/:tripId/edit" element={<AddTrip />} />
           <Route path="/itinerary" element={<Itinerary />} />
+
+          <Route path="/profile" element={<Profile />} />
 
           <Route
             path="/destinations"

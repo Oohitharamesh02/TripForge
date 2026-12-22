@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { User, LogOut } from "lucide-react";
+import { UserRound, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -17,9 +17,11 @@ function Navbar() {
     user?.full_name ||
     user?.name ||
     user?.username ||
-    "My Account";
+    "User";
 
   const userEmail = user?.email || "Email not available";
+
+  const profileInitial = userName.trim().charAt(0).toUpperCase() || "U";
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -38,6 +40,11 @@ function Navbar() {
     };
   }, []);
 
+  const handleProfile = () => {
+    setIsDropdownOpen(false);
+    navigate("/profile");
+  };
+
   const handleLogout = () => {
     logout();
     navigate("/login", { replace: true });
@@ -49,18 +56,18 @@ function Navbar() {
         <button
           type="button"
           onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 transition hover:bg-slate-100"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg font-bold text-slate-900 transition hover:bg-slate-100"
           aria-label="User account menu"
           aria-expanded={isDropdownOpen}
         >
-          <User size={22} />
+          {profileInitial}
         </button>
 
         {isDropdownOpen && (
           <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center gap-3 p-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                <User size={25} />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-blue-600">
+                {profileInitial}
               </div>
 
               <div className="min-w-0">
@@ -75,6 +82,16 @@ function Navbar() {
             </div>
 
             <div className="border-t border-slate-200 p-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleProfile}
+                className="flex w-full items-center justify-start gap-3 text-slate-700 hover:bg-slate-100"
+              >
+                <UserRound size={19} />
+                Profile
+              </Button>
+
               <Button
                 type="button"
                 variant="ghost"
