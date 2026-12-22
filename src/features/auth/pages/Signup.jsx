@@ -3,15 +3,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import {
-  Eye,
-  EyeOff,
-  Plane,
-  CheckCircle2,
-  Circle,
-} from "lucide-react";
+import { Eye, EyeOff, Plane } from "lucide-react";
 
 import { signupSchema } from "../schema";
+import PasswordStrength from "../components/PasswordStrength";
 import api from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -53,32 +48,6 @@ function Signup() {
     name: "password",
     defaultValue: "",
   });
-
-  const showPasswordRequirements =
-    isPasswordFocused && passwordValue.length > 0;
-
-  const passwordRules = [
-    {
-      label: "Minimum 8 characters",
-      valid: passwordValue.length >= 8,
-    },
-    {
-      label: "At least one uppercase letter (A-Z)",
-      valid: /[A-Z]/.test(passwordValue),
-    },
-    {
-      label: "At least one lowercase letter (a-z)",
-      valid: /[a-z]/.test(passwordValue),
-    },
-    {
-      label: "At least one number (0-9)",
-      valid: /[0-9]/.test(passwordValue),
-    },
-    {
-      label: "At least one special character (!@#$)",
-      valid: /[^A-Za-z0-9]/.test(passwordValue),
-    },
-  ];
 
   const passwordRegistration = register("password");
 
@@ -190,44 +159,10 @@ function Signup() {
                   </Button>
                 </div>
 
-                {showPasswordRequirements && (
-                  <div className="mt-2 rounded-md border border-slate-200 bg-slate-50 p-3">
-                    <p className="mb-2 text-sm font-medium text-slate-700">
-                      Password must contain:
-                    </p>
-
-                    <ul className="space-y-1.5">
-                      {passwordRules.map((rule) => (
-                        <li
-                          key={rule.label}
-                          className="flex items-center gap-2 text-sm"
-                        >
-                          {rule.valid ? (
-                            <CheckCircle2
-                              size={16}
-                              className="shrink-0 text-green-600"
-                            />
-                          ) : (
-                            <Circle
-                              size={16}
-                              className="shrink-0 text-red-600"
-                            />
-                          )}
-
-                          <span
-                            className={
-                              rule.valid
-                                ? "text-green-700"
-                                : "text-red-600"
-                            }
-                          >
-                            {rule.label}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                <PasswordStrength
+                  password={passwordValue}
+                  isVisible={isPasswordFocused}
+                />
               </div>
 
               <div className="space-y-2">
