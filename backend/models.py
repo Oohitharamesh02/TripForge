@@ -31,3 +31,5 @@ class User(Base):
     full_name = Column(String, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     password = Column(String, nullable=False)
+    phone_number = Column(String(20), nullable=True)
+    date_of_birth = Column(Date, nullable=True)

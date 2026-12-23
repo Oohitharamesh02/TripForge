@@ -38,6 +38,8 @@ function Signup() {
     defaultValues: {
       fullName: "",
       email: "",
+      phoneNumber: "",
+      dateOfBirth: "",
       password: "",
       confirmPassword: "",
     },
@@ -122,6 +124,36 @@ function Signup() {
                   error={errors.email?.message}
                   {...register("email")}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phoneNumber">Phone Number</Label>
+
+                <Input
+                  id="phoneNumber"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="Enter your phone number"
+                  className="h-11"
+                  error={errors.phoneNumber?.message}
+                  {...register("phoneNumber")}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="dateOfBirth">Date of Birth</Label>
+
+                <Input
+                  id="dateOfBirth"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="DD/MM/YYYY"
+                  maxLength={10}
+                  className="h-11"
+                  error={errors.dateOfBirth?.message}
+                  {...register("dateOfBirth")}
+                />
+
               </div>
 
               <div className="space-y-2">

@@ -94,6 +94,40 @@ def verify_password(password: str, stored_password: str):
         return False
 
 
+# Date of Birth Validation
+def parse_date_of_birth(value: str):
+    try:
+        dob = datetime.strptime(value.strip(), "%d/%m/%Y").date()
+    except (ValueError, AttributeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid date in DD/MM/YYYY format",
+        )
+
+    if dob > date.today():
+        raise HTTPException(
+            status_code=400,
+            detail="Date of birth cannot be in the future",
+        )
+
+    return dob
+
+
+# User Response
+def user_response(user: User):
+    return {
+        "id": user.id,
+        "full_name": user.full_name,
+        "email": user.email,
+        "phone_number": user.phone_number,
+        "date_of_birth": (
+            user.date_of_birth.strftime("%d/%m/%Y")
+            if user.date_of_birth
+            else ""
+        ),
+    }
+
+
 # JWT Token Creation
 def create_token(user_id: int):
     payload = {
@@ -162,6 +196,8 @@ def get_current_user(
 class SignupCreate(BaseModel):
     fullName: str
     email: str
+    phoneNumber: str
+    dateOfBirth: str
     password: str
     confirmPassword: str
 
@@ -175,6 +211,8 @@ class LoginCreate(BaseModel):
 class ProfileUpdate(BaseModel):
     fullName: str
     email: str
+    phoneNumber: str
+    dateOfBirth: str
 
 
 # Trip Schema
@@ -211,6 +249,7 @@ def home():
 def signup(data: SignupCreate, db: Session = Depends(get_db)):
     full_name = data.fullName.strip()
     email = data.email.strip().lower()
+    phone_number = data.phoneNumber.strip()
 
     if not full_name:
         raise HTTPException(
@@ -223,6 +262,14 @@ def signup(data: SignupCreate, db: Session = Depends(get_db)):
             status_code=400,
             detail="Please enter a valid email address",
         )
+
+    if not re.fullmatch(r"[6-9]\d{9}", phone_number):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid 10-digit phone number",
+        )
+
+    date_of_birth = parse_date_of_birth(data.dateOfBirth)
 
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(
@@ -251,6 +298,8 @@ def signup(data: SignupCreate, db: Session = Depends(get_db)):
     new_user = User(
         full_name=full_name,
         email=email,
+        phone_number=phone_number,
+        date_of_birth=date_of_birth,
         password=hash_password(data.password),
     )
 
@@ -260,11 +309,7 @@ def signup(data: SignupCreate, db: Session = Depends(get_db)):
 
     return {
         "message": "Account created successfully",
-        "user": {
-            "id": new_user.id,
-            "full_name": new_user.full_name,
-            "email": new_user.email,
-        },
+        "user": user_response(new_user),
     }
 
 
@@ -290,22 +335,14 @@ def login(data: LoginCreate, db: Session = Depends(get_db)):
         "message": "Login successful",
         "access_token": create_token(user.id),
         "token_type": "bearer",
-        "user": {
-            "id": user.id,
-            "full_name": user.full_name,
-            "email": user.email,
-        },
+        "user": user_response(user),
     }
 
 
 # GET CURRENT USER PROFILE - PROTECTED
 @app.get("/auth/me")
 def get_me(current_user: User = Depends(get_current_user)):
-    return {
-        "id": current_user.id,
-        "full_name": current_user.full_name,
-        "email": current_user.email,
-    }
+    return user_response(current_user)
 
 
 # UPDATE CURRENT USER PROFILE - PROTECTED
@@ -317,6 +354,7 @@ def update_profile(
 ):
     full_name = data.fullName.strip()
     email = data.email.strip().lower()
+    phone_number = data.phoneNumber.strip()
 
     if not full_name:
         raise HTTPException(
@@ -329,6 +367,14 @@ def update_profile(
             status_code=400,
             detail="Please enter a valid email address",
         )
+
+    if not re.fullmatch(r"[6-9]\d{9}", phone_number):
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid 10-digit phone number",
+        )
+
+    date_of_birth = parse_date_of_birth(data.dateOfBirth)
 
     existing_user = db.query(User).filter(
         User.email == email,
@@ -343,17 +389,15 @@ def update_profile(
 
     current_user.full_name = full_name
     current_user.email = email
+    current_user.phone_number = phone_number
+    current_user.date_of_birth = date_of_birth
 
     db.commit()
     db.refresh(current_user)
 
     return {
         "message": "Profile updated successfully",
-        "user": {
-            "id": current_user.id,
-            "full_name": current_user.full_name,
-            "email": current_user.email,
-        },
+        "user": user_response(current_user),
     }
 
 

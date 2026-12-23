@@ -1,12 +1,13 @@
 
 import { useEffect, useState } from "react";
 import {
-  UserRound,
   Mail,
   User,
   Pencil,
   Save,
   X,
+  Phone,
+  CalendarDays,
 } from "lucide-react";
 
 import {
@@ -23,31 +24,62 @@ import api from "@/lib/api";
 function Profile() {
   const { user, updateUser } = useAuth();
 
-  const fullName =
-    user?.fullName ||
-    user?.full_name ||
-    user?.name ||
-    user?.username ||
-    "User";
-
-  const email = user?.email || "";
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    fullName,
-    email,
+  const [profile, setProfile] = useState({
+    fullName: "",
+    email: "",
+    phoneNumber: "",
+    dateOfBirth: "",
   });
 
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    phoneNumber: "",
+    dateOfBirth: "",
+  });
+
+  const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
-    setFormData({
-      fullName,
-      email,
-    });
-  }, [fullName, email]);
+    const fetchProfile = async () => {
+      try {
+        setFetching(true);
+
+        const response = await api.get("/auth/me");
+        const data = response.data;
+
+        const profileData = {
+          fullName: data.full_name || data.fullName || "",
+          email: data.email || "",
+          phoneNumber: data.phone_number || data.phoneNumber || "",
+          dateOfBirth: data.date_of_birth || data.dateOfBirth || "",
+        };
+
+        setProfile(profileData);
+        setFormData(profileData);
+        updateUser(data);
+      } catch (err) {
+        setError(
+          err.response?.data?.detail ||
+            "Unable to load your profile. Please try again."
+        );
+      } finally {
+        setFetching(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  const fullName =
+    profile.fullName ||
+    user?.fullName ||
+    user?.full_name ||
+    "User";
 
   const profileInitial =
     fullName.trim().charAt(0).toUpperCase() || "U";
@@ -62,24 +94,32 @@ function Profile() {
   };
 
   const handleEdit = () => {
-    setFormData({
-      fullName,
-      email,
-    });
-
+    setFormData({ ...profile });
     setError("");
     setSuccess("");
     setIsEditing(true);
   };
 
   const handleCancel = () => {
-    setFormData({
-      fullName,
-      email,
-    });
-
+    setFormData({ ...profile });
     setError("");
     setIsEditing(false);
+  };
+
+  const isValidDate = (value) => {
+    if (!/^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/.test(value)) {
+      return false;
+    }
+
+    const [day, month, year] = value.split("/").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return (
+      date.getUTCDate() === day &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCFullYear() === year &&
+      date <= new Date()
+    );
   };
 
   const handleSubmit = async (event) => {
@@ -90,9 +130,21 @@ function Profile() {
 
     const updatedName = formData.fullName.trim();
     const updatedEmail = formData.email.trim().toLowerCase();
+    const updatedPhone = formData.phoneNumber.trim();
+    const updatedDOB = formData.dateOfBirth.trim();
 
-    if (!updatedName || !updatedEmail) {
-      setError("Full name and email are required.");
+    if (!updatedName || !updatedEmail || !updatedPhone || !updatedDOB) {
+      setError("Please fill in all profile fields.");
+      return;
+    }
+
+    if (!/^[6-9]\d{9}$/.test(updatedPhone)) {
+      setError("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    if (!isValidDate(updatedDOB)) {
+      setError("Enter a valid date of birth in DD/MM/YYYY format.");
       return;
     }
 
@@ -102,11 +154,22 @@ function Profile() {
       const response = await api.put("/auth/me", {
         fullName: updatedName,
         email: updatedEmail,
+        phoneNumber: updatedPhone,
+        dateOfBirth: updatedDOB,
       });
 
-      const updatedUser = response.data.user;
+      const data = response.data.user || response.data;
 
-      updateUser(updatedUser);
+      const updatedProfile = {
+        fullName: data.full_name || data.fullName || updatedName,
+        email: data.email || updatedEmail,
+        phoneNumber: data.phone_number || data.phoneNumber || updatedPhone,
+        dateOfBirth: data.date_of_birth || data.dateOfBirth || updatedDOB,
+      };
+
+      setProfile(updatedProfile);
+      setFormData(updatedProfile);
+      updateUser(data);
 
       setSuccess("Your profile has been updated successfully.");
       setIsEditing(false);
@@ -120,9 +183,45 @@ function Profile() {
     }
   };
 
+  const renderField = ({
+    label,
+    name,
+    icon: Icon,
+    type = "text",
+    placeholder,
+    value,
+    inputMode,
+    maxLength,
+  }) => (
+    <div className="space-y-2">
+      <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
+        <Icon size={17} />
+        {label}
+      </label>
+
+      {isEditing ? (
+        <input
+          type={type}
+          name={name}
+          value={formData[name]}
+          onChange={handleChange}
+          placeholder={placeholder}
+          inputMode={inputMode}
+          maxLength={maxLength}
+          required
+          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        />
+      ) : (
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
+          {value || "Not added"}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-[calc(100vh-64px)] bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl">
+      <div className="w-full">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
             My Profile
@@ -134,18 +233,23 @@ function Profile() {
         </div>
 
         <Card className="border-slate-200 bg-white shadow-sm">
-          <CardHeader className="items-center border-b border-slate-100 py-8 text-center">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-blue-100 text-3xl font-bold text-blue-600 ring-4 ring-blue-50">
-              {profileInitial}
+          <CardHeader className="border-b border-slate-100 py-6">
+            <div className="flex items-center gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-blue-100 text-3xl font-bold text-blue-600 ring-4 ring-blue-50">
+                {profileInitial}
+              </div>
+
+              <div className="min-w-0 space-y-1">
+                <CardTitle className="text-xl font-bold text-slate-900">
+                  {fullName}
+                </CardTitle>
+
+                <CardDescription className="flex items-center gap-2 break-all">
+                  <Mail size={15} className="shrink-0" />
+                  {profile.email || user?.email || "Email not available"}
+                </CardDescription>
+              </div>
             </div>
-
-            <CardTitle className="mt-4 text-xl font-bold text-slate-900">
-              {fullName}
-            </CardTitle>
-
-            <CardDescription>
-              Your TripForge account
-            </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-6 py-6">
@@ -158,7 +262,8 @@ function Profile() {
                 <button
                   type="button"
                   onClick={handleEdit}
-                  className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                  disabled={fetching}
+                  className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
                 >
                   <Pencil size={16} />
                   Edit Profile
@@ -178,76 +283,74 @@ function Profile() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
-                  <User size={17} />
-                  Full Name
-                </label>
+            {fetching ? (
+              <p className="py-6 text-center text-sm text-slate-500">
+                Loading profile...
+              </p>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {renderField({
+                  label: "Full Name",
+                  name: "fullName",
+                  icon: User,
+                  placeholder: "Enter your full name",
+                  value: profile.fullName,
+                })}
 
-                {isEditing ? (
-                  <input
-                    type="text"
-                    name="fullName"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                    placeholder="Enter your full name"
-                    required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                  />
-                ) : (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
-                    {fullName}
+                {renderField({
+                  label: "Email Address",
+                  name: "email",
+                  icon: Mail,
+                  type: "email",
+                  placeholder: "Enter your email address",
+                  value: profile.email,
+                })}
+
+                {renderField({
+                  label: "Phone Number",
+                  name: "phoneNumber",
+                  icon: Phone,
+                  type: "tel",
+                  inputMode: "numeric",
+                  maxLength: 10,
+                  placeholder: "Enter your 10-digit phone number",
+                  value: profile.phoneNumber,
+                })}
+
+                {renderField({
+                  label: "Date of Birth",
+                  name: "dateOfBirth",
+                  icon: CalendarDays,
+                  placeholder: "DD/MM/YYYY",
+                  maxLength: 10,
+                  inputMode: "numeric",
+                  value: profile.dateOfBirth,
+                })}
+
+                {isEditing && (
+                  <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
+                    <button
+                      type="button"
+                      onClick={handleCancel}
+                      disabled={loading}
+                      className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <X size={16} />
+                      Cancel
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Save size={16} />
+                      {loading ? "Saving..." : "Save Changes"}
+                    </button>
                   </div>
                 )}
-              </div>
-
-              <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
-                  <Mail size={17} />
-                  Email Address
-                </label>
-
-                {isEditing ? (
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="Enter your email address"
-                    required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                  />
-                ) : (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
-                    {email || "Email not available"}
-                  </div>
-                )}
-              </div>
-
-              {isEditing && (
-                <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    disabled={loading}
-                    className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <X size={16} />
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Save size={16} />
-                    {loading ? "Saving..." : "Save Changes"}
-                  </button>
-                </div>
-              )}
-            </form>
+              </form>
+            )}
           </CardContent>
         </Card>
       </div>
