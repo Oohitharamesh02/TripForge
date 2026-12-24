@@ -1,9 +1,10 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Eye, EyeOff, Plane } from "lucide-react";
+import { Eye, EyeOff, Plane, CalendarDays } from "lucide-react";
+import { format, parse, isValid } from "date-fns";
 
 import { signupSchema } from "../schema";
 import PasswordStrength from "../components/PasswordStrength";
@@ -11,6 +12,12 @@ import api from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
+import { Calendar } from "../../../components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../../components/ui/popover";
 import {
   Card,
   CardContent,
@@ -27,6 +34,7 @@ function Signup() {
   const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const {
     register,
@@ -126,36 +134,106 @@ function Signup() {
                 />
               </div>
 
+              {/* Phone Number */}
               <div className="space-y-2">
                 <Label htmlFor="phoneNumber">Phone Number</Label>
 
-                <Input
-                  id="phoneNumber"
-                  type="tel"
-                  inputMode="tel"
-                  placeholder="Enter your phone number"
-                  className="h-11"
-                  error={errors.phoneNumber?.message}
-                  {...register("phoneNumber")}
+                <Controller
+                  name="phoneNumber"
+                  control={control}
+                  render={({ field }) => (
+                    <Input
+                      id="phoneNumber"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="Enter your phone number"
+                      className="h-11"
+                      error={errors.phoneNumber?.message}
+                      name={field.name}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      value={field.value || ""}
+                      onChange={(event) => {
+                        const numbersOnly = event.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, 10);
+
+                        field.onChange(numbersOnly);
+                      }}
+                    />
+                  )}
                 />
               </div>
 
+              {/* Date of Birth */}
               <div className="space-y-2">
                 <Label htmlFor="dateOfBirth">Date of Birth</Label>
 
-                <Input
-                  id="dateOfBirth"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
-                  className="h-11"
-                  error={errors.dateOfBirth?.message}
-                  {...register("dateOfBirth")}
+                <Controller
+                  name="dateOfBirth"
+                  control={control}
+                  render={({ field }) => {
+                    const parsedDate = field.value
+                      ? parse(field.value, "dd/MM/yyyy", new Date())
+                      : undefined;
+
+                    const selectedDate =
+                      parsedDate && isValid(parsedDate)
+                        ? parsedDate
+                        : undefined;
+
+                    return (
+                      <Popover
+                        open={datePickerOpen}
+                        onOpenChange={setDatePickerOpen}
+                      >
+                        <PopoverTrigger
+                          render={
+                            <Button
+                              id="dateOfBirth"
+                              type="button"
+                              variant="outline"
+                              className="h-11 w-full justify-start text-left font-normal"
+                              aria-invalid={!!errors.dateOfBirth}
+                            />
+                          }
+                        >
+                          <CalendarDays className="mr-2 h-4 w-4" />
+
+                          {field.value || "Select your date of birth"}
+                        </PopoverTrigger>
+
+                        <PopoverContent
+                          align="start"
+                          className="w-auto p-0"
+                        >
+                          <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            onSelect={(date) => {
+                              if (date) {
+                                field.onChange(format(date, "dd/MM/yyyy"));
+                                setDatePickerOpen(false);
+                              }
+                            }}
+                            disabled={{ after: new Date() }}
+                            captionLayout="dropdown"
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    );
+                  }}
                 />
 
+                {errors.dateOfBirth && (
+                  <p className="text-sm text-red-600">
+                    {errors.dateOfBirth.message}
+                  </p>
+                )}
               </div>
 
+              {/* Password */}
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
 
@@ -197,6 +275,7 @@ function Signup() {
                 />
               </div>
 
+              {/* Confirm Password */}
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirm Password</Label>
 
