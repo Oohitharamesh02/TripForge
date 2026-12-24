@@ -9,6 +9,7 @@ import {
   Phone,
   CalendarDays,
 } from "lucide-react";
+import { format, parse, isValid } from "date-fns";
 
 import {
   Card,
@@ -18,8 +19,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
+import { profileSchema } from "../schema/profileSchema";
 
 function Profile() {
   const { user, updateUser } = useAuth();
@@ -39,6 +49,7 @@ function Profile() {
   });
 
   const [isEditing, setIsEditing] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
@@ -50,7 +61,7 @@ function Profile() {
         setFetching(true);
 
         const response = await api.get("/auth/me");
-        const data = response.data;
+        const data = response.data.user || response.data;
 
         const profileData = {
           fullName: data.full_name || data.fullName || "",
@@ -102,25 +113,34 @@ function Profile() {
 
   const handleCancel = () => {
     setFormData({ ...profile });
+    setCalendarOpen(false);
     setError("");
+    setSuccess("");
     setIsEditing(false);
   };
 
-  const isValidDate = (value) => {
-    if (!/^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/.test(value)) {
-      return false;
-    }
+  const handleDateSelect = (date) => {
+    if (!date) return;
 
-    const [day, month, year] = value.split("/").map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
+    setFormData((previous) => ({
+      ...previous,
+      dateOfBirth: format(date, "dd/MM/yyyy"),
+    }));
 
-    return (
-      date.getUTCDate() === day &&
-      date.getUTCMonth() === month - 1 &&
-      date.getUTCFullYear() === year &&
-      date <= new Date()
-    );
+    setCalendarOpen(false);
   };
+
+  const selectedDate = (() => {
+    if (!formData.dateOfBirth) return undefined;
+
+    const parsed = parse(
+      formData.dateOfBirth,
+      "dd/MM/yyyy",
+      new Date()
+    );
+
+    return isValid(parsed) ? parsed : undefined;
+  })();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -128,43 +148,37 @@ function Profile() {
     setError("");
     setSuccess("");
 
-    const updatedName = formData.fullName.trim();
-    const updatedEmail = formData.email.trim().toLowerCase();
-    const updatedPhone = formData.phoneNumber.trim();
-    const updatedDOB = formData.dateOfBirth.trim();
+    const updatedData = {
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim().toLowerCase(),
+      phoneNumber: formData.phoneNumber.trim(),
+      dateOfBirth: formData.dateOfBirth.trim(),
+    };
 
-    if (!updatedName || !updatedEmail || !updatedPhone || !updatedDOB) {
-      setError("Please fill in all profile fields.");
-      return;
-    }
-
-    if (!/^[6-9]\d{9}$/.test(updatedPhone)) {
-      setError("Enter a valid 10-digit Indian mobile number.");
-      return;
-    }
-
-    if (!isValidDate(updatedDOB)) {
-      setError("Enter a valid date of birth in DD/MM/YYYY format.");
+    try {
+      await profileSchema.validate(updatedData, {
+        abortEarly: true,
+      });
+    } catch (validationError) {
+      setError(validationError.message);
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await api.put("/auth/me", {
-        fullName: updatedName,
-        email: updatedEmail,
-        phoneNumber: updatedPhone,
-        dateOfBirth: updatedDOB,
-      });
-
+      const response = await api.put("/auth/me", updatedData);
       const data = response.data.user || response.data;
 
       const updatedProfile = {
-        fullName: data.full_name || data.fullName || updatedName,
-        email: data.email || updatedEmail,
-        phoneNumber: data.phone_number || data.phoneNumber || updatedPhone,
-        dateOfBirth: data.date_of_birth || data.dateOfBirth || updatedDOB,
+        fullName: data.full_name || data.fullName || updatedData.fullName,
+        email: data.email || updatedData.email,
+        phoneNumber:
+          data.phone_number || data.phoneNumber || updatedData.phoneNumber,
+        dateOfBirth:
+          data.date_of_birth ||
+          data.dateOfBirth ||
+          updatedData.dateOfBirth,
       };
 
       setProfile(updatedProfile);
@@ -173,6 +187,7 @@ function Profile() {
 
       setSuccess("Your profile has been updated successfully.");
       setIsEditing(false);
+      setCalendarOpen(false);
     } catch (err) {
       setError(
         err.response?.data?.detail ||
@@ -193,7 +208,7 @@ function Profile() {
     inputMode,
     maxLength,
   }) => (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
         <Icon size={17} />
         {label}
@@ -209,11 +224,11 @@ function Profile() {
           inputMode={inputMode}
           maxLength={maxLength}
           required
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          className="h-[46px] w-full rounded-lg border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
       ) : (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
-          {value || "Not added"}
+        <div className="flex h-[46px] w-full min-w-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900">
+          <span className="truncate">{value || "Not added"}</span>
         </div>
       )}
     </div>
@@ -289,43 +304,85 @@ function Profile() {
               </p>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
-                {renderField({
-                  label: "Full Name",
-                  name: "fullName",
-                  icon: User,
-                  placeholder: "Enter your full name",
-                  value: profile.fullName,
-                })}
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                  {renderField({
+                    label: "Full Name",
+                    name: "fullName",
+                    icon: User,
+                    placeholder: "Enter your full name",
+                    value: profile.fullName,
+                  })}
 
-                {renderField({
-                  label: "Email Address",
-                  name: "email",
-                  icon: Mail,
-                  type: "email",
-                  placeholder: "Enter your email address",
-                  value: profile.email,
-                })}
+                  {renderField({
+                    label: "Email Address",
+                    name: "email",
+                    icon: Mail,
+                    type: "email",
+                    placeholder: "Enter your email address",
+                    value: profile.email,
+                  })}
 
-                {renderField({
-                  label: "Phone Number",
-                  name: "phoneNumber",
-                  icon: Phone,
-                  type: "tel",
-                  inputMode: "numeric",
-                  maxLength: 10,
-                  placeholder: "Enter your 10-digit phone number",
-                  value: profile.phoneNumber,
-                })}
+                  {renderField({
+                    label: "Phone Number",
+                    name: "phoneNumber",
+                    icon: Phone,
+                    type: "tel",
+                    inputMode: "numeric",
+                    maxLength: 10,
+                    placeholder: "Enter your 10-digit phone number",
+                    value: profile.phoneNumber,
+                  })}
 
-                {renderField({
-                  label: "Date of Birth",
-                  name: "dateOfBirth",
-                  icon: CalendarDays,
-                  placeholder: "DD/MM/YYYY",
-                  maxLength: 10,
-                  inputMode: "numeric",
-                  value: profile.dateOfBirth,
-                })}
+                  <div className="min-w-0 space-y-2">
+                    <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                      <CalendarDays size={17} />
+                      Date of Birth
+                    </label>
+
+                    {isEditing ? (
+                      <Popover
+                        open={calendarOpen}
+                        onOpenChange={setCalendarOpen}
+                      >
+                        <PopoverTrigger
+                          render={
+                            <button
+                              type="button"
+                              className="flex h-[46px] w-full items-center gap-3 rounded-lg border border-slate-300 bg-white px-4 text-left text-sm text-slate-900 outline-none transition hover:bg-slate-50 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            >
+                              <CalendarDays
+                                size={17}
+                                className="shrink-0 text-slate-500"
+                              />
+                              <span className="truncate">
+                                {formData.dateOfBirth || "Select date of birth"}
+                              </span>
+                            </button>
+                          }
+                        />
+
+                        <PopoverContent
+                          className="w-auto p-0"
+                          align="start"
+                        >
+                          <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            onSelect={handleDateSelect}
+                            disabled={(date) => date > new Date()}
+                            captionLayout="dropdown"
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    ) : (
+                      <div className="flex h-[46px] w-full min-w-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900">
+                        <span className="truncate">
+                          {profile.dateOfBirth || "Not added"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 {isEditing && (
                   <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">

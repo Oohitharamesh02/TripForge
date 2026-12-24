@@ -1,5 +1,10 @@
 
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+} from "react";
 
 const AuthContext = createContext(null);
 
@@ -18,31 +23,41 @@ export function AuthProvider({ children }) {
     }
   });
 
-  const login = (token, userData) => {
+  const login = useCallback((token, userData) => {
     localStorage.setItem("access_token", token);
     localStorage.setItem("user", JSON.stringify(userData));
 
     setAccessToken(token);
     setUser(userData);
-  };
+  }, []);
 
-  const updateUser = (userData) => {
+  const updateUser = useCallback((userData) => {
+    let currentUser = {};
+
+    try {
+      currentUser = JSON.parse(
+        localStorage.getItem("user") || "{}"
+      );
+    } catch {
+      currentUser = {};
+    }
+
     const updatedUser = {
-      ...user,
+      ...currentUser,
       ...userData,
     };
 
     localStorage.setItem("user", JSON.stringify(updatedUser));
     setUser(updatedUser);
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("user");
 
     setAccessToken(null);
     setUser(null);
-  };
+  }, []);
 
   return (
     <AuthContext.Provider
