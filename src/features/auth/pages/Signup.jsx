@@ -34,7 +34,6 @@ function Signup() {
   const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(false);
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const {
     register,
@@ -67,7 +66,6 @@ function Signup() {
 
     try {
       await api.post("/auth/signup", data);
-
       setLoading(false);
       navigate("/login", { replace: true });
     } catch (error) {
@@ -111,7 +109,6 @@ function Signup() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
-
                 <Input
                   id="fullName"
                   placeholder="Enter your full name"
@@ -123,7 +120,6 @@ function Signup() {
 
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
-
                 <Input
                   id="email"
                   type="email"
@@ -184,10 +180,7 @@ function Signup() {
                         : undefined;
 
                     return (
-                      <Popover
-                        open={datePickerOpen}
-                        onOpenChange={setDatePickerOpen}
-                      >
+                      <Popover>
                         <PopoverTrigger
                           render={
                             <Button
@@ -200,7 +193,6 @@ function Signup() {
                           }
                         >
                           <CalendarDays className="mr-2 h-4 w-4" />
-
                           {field.value || "Select your date of birth"}
                         </PopoverTrigger>
 
@@ -214,7 +206,6 @@ function Signup() {
                             onSelect={(date) => {
                               if (date) {
                                 field.onChange(format(date, "dd/MM/yyyy"));
-                                setDatePickerOpen(false);
                               }
                             }}
                             disabled={{ after: new Date() }}
