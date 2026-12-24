@@ -11,7 +11,7 @@ import { NavLink } from "react-router-dom";
 
 function Sidebar() {
   const menuItems = [
-    { name: "Dashboard", path: "/", icon: House },
+    { name: "Dashboard", path: "/dashboard", icon: House },
     { name: "Trips", path: "/trips", icon: Plane },
     { name: "Itinerary", path: "/itinerary", icon: CalendarDays },
     { name: "Destinations", path: "/destinations", icon: MapPin },
@@ -21,15 +21,21 @@ function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className="hidden sm:flex w-20 min-h-screen shrink-0 flex-col items-center border-r border-slate-800 bg-slate-900 px-3 py-5">
-        <div
-          title="TripForge"
-          className="mb-10 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500"
-        >
-          <Plane size={24} className="text-white" />
+      <div className="hidden sm:flex w-48 min-h-screen shrink-0 flex-col border-r border-slate-800 bg-slate-900 px-3 py-5">
+
+        {/* Logo and App Name */}
+        <div className="mb-10 flex items-center gap-3 px-2">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500">
+            <Plane size={24} className="text-white" />
+          </div>
+
+          <span className="text-xl font-bold text-white">
+            TripForge
+          </span>
         </div>
 
-        <nav className="flex w-full flex-col items-center gap-2">
+        {/* Navigation Menu */}
+        <nav className="flex w-full flex-col gap-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
 
@@ -37,18 +43,17 @@ function Sidebar() {
               <NavLink
                 key={item.name}
                 to={item.path}
-                end={item.path === "/"}
-                title={item.name}
-                aria-label={item.name}
                 className={({ isActive }) =>
-                  `flex h-12 w-12 items-center justify-center rounded-lg ${
+                  `flex w-full items-center gap-4 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-blue-600 text-white"
+                      ? "bg-blue-600 text-white shadow-md"
                       : "text-slate-300 hover:bg-slate-800 hover:text-white"
                   }`
                 }
               >
-                <Icon size={22} />
+                <Icon size={22} className="shrink-0" />
+
+                <span>{item.name}</span>
               </NavLink>
             );
           })}
@@ -65,7 +70,6 @@ function Sidebar() {
               <NavLink
                 key={item.name}
                 to={item.path}
-                end={item.path === "/"}
                 title={item.name}
                 aria-label={item.name}
                 className={({ isActive }) =>

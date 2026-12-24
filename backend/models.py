@@ -22,3 +22,14 @@ class ItineraryActivity(Base):
     date = Column(Date, nullable=False)
     activity = Column(String, nullable=False)
     destination = Column(String, nullable=False)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    full_name = Column(String, nullable=False)
+    email = Column(String, unique=True, index=True, nullable=False)
+    password = Column(String, nullable=False)
+    phone_number = Column(String(20), nullable=True)
+    date_of_birth = Column(Date, nullable=True)
