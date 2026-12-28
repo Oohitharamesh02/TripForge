@@ -52,6 +52,7 @@ function Destinations() {
     const fetchTrips = async () => {
       try {
         const response = await api.get("/trips");
+        console.log("TRIPS API DATA:", response.data);
         setTrips(response.data);
       } catch (err) {
         setError(
