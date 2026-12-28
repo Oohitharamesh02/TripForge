@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -47,97 +47,156 @@ function Destinations() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Fetch existing trips
+  // Keep timer and request controllers outside component rendering.
+  const searchTimerRef = useRef(null);
+  const searchControllerRef = useRef(null);
+  const destinationsControllerRef = useRef(null);
+
+  // Fetch trips when the component loads.
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchTrips = async () => {
       try {
-        const response = await api.get("/trips");
-        console.log("TRIPS API DATA:", response.data);
+        const response = await api.get("/trips", {
+          signal: controller.signal,
+        });
+
         setTrips(response.data);
       } catch (err) {
-        setError(
-          err.response?.data?.detail || "Unable to load trips."
-        );
+        if (err.code !== "ERR_CANCELED") {
+          setError(
+            err.response?.data?.detail || "Unable to load trips."
+          );
+        }
       } finally {
-        setLoadingTrips(false);
+        if (!controller.signal.aborted) {
+          setLoadingTrips(false);
+        }
       }
     };
 
     fetchTrips();
+
+    // Clean up pending requests and timers on unmount.
+    return () => {
+      controller.abort();
+
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+      }
+
+      searchControllerRef.current?.abort();
+      destinationsControllerRef.current?.abort();
+    };
   }, []);
 
-  // Fetch saved destinations whenever trip changes
-  useEffect(() => {
-    if (!selectedTrip) {
-      setSavedDestinations([]);
+  // Fetch destinations when the user selects a trip.
+  const handleTripChange = async (event) => {
+    const tripId = event.target.value;
+
+    setSelectedTrip(tripId);
+    setSearchText("");
+    setSuggestions([]);
+    setSelectedPlace(null);
+    setSavedDestinations([]);
+    setError("");
+    setSuccess("");
+
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+
+    searchControllerRef.current?.abort();
+    setSearching(false);
+
+    destinationsControllerRef.current?.abort();
+
+    if (!tripId) {
       return;
     }
 
-    const fetchDestinations = async () => {
-      try {
-        setError("");
-        setSuccess("");
+    const controller = new AbortController();
+    destinationsControllerRef.current = controller;
 
-        const response = await api.get(
-          `/destinations/${selectedTrip}`
-        );
+    try {
+      const response = await api.get(
+        `/destinations/${tripId}`,
+        { signal: controller.signal }
+      );
 
-        setSavedDestinations(response.data);
-      } catch (err) {
+      setSavedDestinations(response.data);
+    } catch (err) {
+      if (err.code !== "ERR_CANCELED") {
         setError(
           err.response?.data?.detail ||
             "Unable to load saved destinations."
         );
       }
-    };
+    }
+  };
 
-    fetchDestinations();
-  }, [selectedTrip]);
+  // Search places with a 500ms debounce.
+  const handleSearchChange = (event) => {
+    const value = event.target.value;
 
-  // Geoapify autocomplete
-  useEffect(() => {
-    if (searchText.trim().length < 3 || selectedPlace) {
-      setSuggestions([]);
+    setSearchText(value);
+    setSelectedPlace(null);
+    setSuggestions([]);
+
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+
+    searchControllerRef.current?.abort();
+
+    if (value.trim().length < 3) {
+      setSearching(false);
       return;
     }
 
-    const timer = setTimeout(async () => {
+    searchTimerRef.current = setTimeout(async () => {
+      const controller = new AbortController();
+      searchControllerRef.current = controller;
+
       try {
         setSearching(true);
         setError("");
 
         const response = await api.get("/places/autocomplete", {
           params: {
-            q: searchText.trim(),
+            q: value.trim(),
           },
+          signal: controller.signal,
         });
 
         setSuggestions(response.data.results || []);
       } catch (err) {
-        setSuggestions([]);
+        if (err.code !== "ERR_CANCELED") {
+          setSuggestions([]);
 
-        setError(
-          err.response?.data?.detail ||
-            "Unable to search places. Please try again."
-        );
+          setError(
+            err.response?.data?.detail ||
+              "Unable to search places. Please try again."
+          );
+        }
       } finally {
-        setSearching(false);
+        if (!controller.signal.aborted) {
+          setSearching(false);
+        }
       }
     }, 500);
-
-    return () => clearTimeout(timer);
-  }, [searchText, selectedPlace]);
-
-  const handleTripChange = (event) => {
-    setSelectedTrip(event.target.value);
-    setSearchText("");
-    setSuggestions([]);
-    setSelectedPlace(null);
-    setError("");
-    setSuccess("");
   };
 
+  // Select a place from autocomplete suggestions.
   const handlePlaceSelect = (place) => {
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+
+    searchControllerRef.current?.abort();
+
+    setSearching(false);
     setSelectedPlace(place);
     setSearchText(place.name);
     setSuggestions([]);
@@ -145,7 +204,7 @@ function Destinations() {
     setSuccess("");
   };
 
-  // Save destination
+  // Save destination.
   const handleSaveDestination = async () => {
     if (!selectedTrip) {
       setError("Please select a trip first.");
@@ -192,6 +251,7 @@ function Destinations() {
     }
   };
 
+  // Calculate map center from the selected or saved destination.
   const mapCenter = selectedPlace
     ? [
         Number(selectedPlace.latitude),
@@ -270,11 +330,7 @@ function Destinations() {
                   placeholder="Search city, place or landmark..."
                   value={searchText}
                   disabled={!selectedTrip}
-                  onChange={(event) => {
-                    setSearchText(event.target.value);
-                    setSelectedPlace(null);
-                    setSuccess("");
-                  }}
+                  onChange={handleSearchChange}
                 />
 
                 {searching && (
@@ -345,7 +401,7 @@ function Destinations() {
               </p>
             )}
 
-            {/* Save Destination button - right aligned */}
+            {/* Save Destination button */}
             <div className="flex justify-end">
               <Button
                 className="bg-blue-600 text-white hover:bg-blue-700"
