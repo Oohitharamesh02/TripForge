@@ -345,23 +345,26 @@ function Destinations() {
               </p>
             )}
 
-            <Button
-              className="w-full"
-              onClick={handleSaveDestination}
-              disabled={!selectedPlace || !selectedTrip || saving}
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Destination
-                </>
-              )}
-            </Button>
+            {/* Save Destination button - right aligned */}
+            <div className="flex justify-end">
+              <Button
+                className="bg-blue-600 text-white hover:bg-blue-700"
+                onClick={handleSaveDestination}
+                disabled={!selectedPlace || !selectedTrip || saving}
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Destination
+                  </>
+                )}
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
