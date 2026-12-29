@@ -1,5 +1,5 @@
 
-from sqlalchemy import Column, Integer, String, Date, Numeric, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, Numeric, ForeignKey, Text
 from database import Base
 
 
@@ -33,3 +33,15 @@ class User(Base):
     password = Column(String, nullable=False)
     phone_number = Column(String(20), nullable=True)
     date_of_birth = Column(Date, nullable=True)
+
+
+class Expense(Base):
+    __tablename__ = "expenses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    trip_id = Column(Integer, ForeignKey("trips.id"), nullable=False)
+    expense_name = Column(String(100), nullable=False)
+    amount = Column(Numeric(10, 2), nullable=False)
+    category = Column(String(50), nullable=False)
+    date = Column(Date, nullable=False)
+    description = Column(Text, nullable=True)
