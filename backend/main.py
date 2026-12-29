@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from database import SessionLocal, Base, engine
-from models import Trip, ItineraryActivity, User
+from models import Trip, ItineraryActivity, User, Expense
 
 
 # Environment configuration
@@ -236,6 +236,16 @@ class ItineraryUpdate(BaseModel):
     date: date
     activity: str
     destination: str
+
+
+# Expense Schema
+class ExpenseCreate(BaseModel):
+    trip_id: int
+    expense_name: str
+    amount: Decimal
+    category: str
+    date: date
+    description: Optional[str] = None
 
 
 # Home API
@@ -594,3 +604,96 @@ def update_itinerary(
         "activity": existing_activity.activity,
         "destination": existing_activity.destination,
     }
+
+
+
+# ADD EXPENSE - PROTECTED
+@app.post("/expenses", status_code=201)
+def add_expense(
+    expense: ExpenseCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    existing_trip = db.query(Trip).filter(
+        Trip.id == expense.trip_id
+    ).first()
+
+    if existing_trip is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Trip not found",
+        )
+
+    if expense.amount <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Amount must be greater than zero",
+        )
+
+    expense_name = expense.expense_name.strip()
+    category = expense.category.strip()
+
+    if not expense_name or not category:
+        raise HTTPException(
+            status_code=400,
+            detail="Expense name and category are required",
+        )
+
+    new_expense = Expense(
+        trip_id=expense.trip_id,
+        expense_name=expense_name,
+        amount=expense.amount,
+        category=category,
+        date=expense.date,
+        description=expense.description.strip() if expense.description else None,
+    )
+
+    db.add(new_expense)
+    db.commit()
+    db.refresh(new_expense)
+
+    return {
+        "message": "Expense added successfully",
+        "id": new_expense.id,
+        "trip_id": new_expense.trip_id,
+        "expense_name": new_expense.expense_name,
+        "amount": new_expense.amount,
+        "category": new_expense.category,
+        "date": new_expense.date,
+        "description": new_expense.description,
+    }
+
+
+# GET EXPENSES BY TRIP - PROTECTED
+@app.get("/expenses/{trip_id}")
+def get_expenses(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    existing_trip = db.query(Trip).filter(
+        Trip.id == trip_id
+    ).first()
+
+    if existing_trip is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Trip not found",
+        )
+
+    expenses = db.query(Expense).filter(
+        Expense.trip_id == trip_id
+    ).all()
+
+    return [
+        {
+            "id": expense.id,
+            "trip_id": expense.trip_id,
+            "expense_name": expense.expense_name,
+            "amount": expense.amount,
+            "category": expense.category,
+            "date": expense.date,
+            "description": expense.description,
+        }
+        for expense in expenses
+    ]

@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Sidebar from "./components/layout/Sidebar";
@@ -12,6 +11,7 @@ import Trips from "./features/trips/pages/Trips";
 import AddTrip from "./features/trips/pages/AddTrip";
 import Itinerary from "./features/itinerary/pages/Itinerary";
 import Profile from "./features/profile/pages/Profile";
+import Expenses from "./features/expenses/pages/Expenses";
 
 import { useAuth } from "./context/AuthContext";
 
@@ -51,10 +51,7 @@ function MainLayout() {
             element={<Dashboard activePage="Destinations" />}
           />
 
-          <Route
-            path="/expenses"
-            element={<Dashboard activePage="Expenses" />}
-          />
+          <Route path="/expenses" element={<Expenses />} />
 
           <Route
             path="*"
