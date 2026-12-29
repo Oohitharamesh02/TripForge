@@ -4,6 +4,11 @@ import re
 import hmac
 import hashlib
 import secrets
+import json
+
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -11,19 +16,20 @@ from typing import Optional
 
 import jwt
 from dotenv import load_dotenv
-from fastapi import FastAPI, Depends, HTTPException, Header
+from fastapi import FastAPI, Depends, HTTPException, Header, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from database import SessionLocal, Base, engine
-from models import Trip, ItineraryActivity, User
+from models import Trip, ItineraryActivity, User, Destination
 
 
 # Environment configuration
 load_dotenv()
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+GEOAPIFY_API_KEY = os.getenv("GEOAPIFY_API_KEY")
 
 if not SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY is missing from backend/.env")
@@ -222,6 +228,15 @@ class TripCreate(BaseModel):
     start_date: date
     end_date: date
     budget: Decimal
+
+
+# Destination Schema
+class DestinationCreate(BaseModel):
+    trip_id: int
+    name: str
+    address: str
+    latitude: float
+    longitude: float
 
 
 # Itinerary Schemas
@@ -594,3 +609,181 @@ def update_itinerary(
         "activity": existing_activity.activity,
         "destination": existing_activity.destination,
     }
+
+
+# CREATE DESTINATION - PROTECTED
+@app.post("/destinations", status_code=201)
+def create_destination(
+    data: DestinationCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not data.name.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Destination name is required",
+        )
+
+    if not data.address.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Destination address is required",
+        )
+
+    if not -90 <= data.latitude <= 90:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid latitude",
+        )
+
+    if not -180 <= data.longitude <= 180:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid longitude",
+        )
+
+    existing_trip = db.query(Trip).filter(
+        Trip.id == data.trip_id
+    ).first()
+
+    if existing_trip is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Trip not found",
+        )
+
+    new_destination = Destination(
+        trip_id=data.trip_id,
+        name=data.name.strip(),
+        address=data.address.strip(),
+        latitude=data.latitude,
+        longitude=data.longitude,
+    )
+
+    db.add(new_destination)
+    db.commit()
+    db.refresh(new_destination)
+
+    return {
+        "message": "Destination saved successfully",
+        "id": new_destination.id,
+        "trip_id": new_destination.trip_id,
+        "name": new_destination.name,
+        "address": new_destination.address,
+        "latitude": new_destination.latitude,
+        "longitude": new_destination.longitude,
+    }
+
+
+# GET DESTINATIONS FOR A TRIP - PROTECTED
+@app.get("/destinations/{trip_id}")
+def get_destinations(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    existing_trip = db.query(Trip).filter(
+        Trip.id == trip_id
+    ).first()
+
+    if existing_trip is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Trip not found",
+        )
+
+    destinations = db.query(Destination).filter(
+        Destination.trip_id == trip_id
+    ).all()
+
+    return [
+        {
+            "id": destination.id,
+            "trip_id": destination.trip_id,
+            "name": destination.name,
+            "address": destination.address,
+            "latitude": destination.latitude,
+            "longitude": destination.longitude,
+        }
+        for destination in destinations
+    ]
+
+
+# GEOAPIFY PLACE AUTOCOMPLETE - PROTECTED
+@app.get("/places/autocomplete")
+def autocomplete_places(
+    q: str = Query(min_length=3, max_length=120),
+    current_user: User = Depends(get_current_user),
+):
+    if not GEOAPIFY_API_KEY:
+        raise HTTPException(
+            status_code=500,
+            detail="GEOAPIFY_API_KEY is missing from backend/.env",
+        )
+
+    params = urlencode({
+        "text": q.strip(),
+        "limit": 5,
+        "format": "json",
+        "lang": "en",
+        "apiKey": GEOAPIFY_API_KEY,
+    })
+
+    url = (
+        "https://api.geoapify.com/v1/geocode/autocomplete?"
+        + params
+    )
+
+    request = Request(
+        url,
+        headers={"User-Agent": "TripForge/1.0"},
+    )
+
+    try:
+        with urlopen(request, timeout=10) as response:
+            geoapify_data = json.loads(
+                response.read().decode("utf-8")
+            )
+
+    except HTTPError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Geoapify request failed with status {error.code}",
+        )
+
+    except (URLError, TimeoutError):
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to Geoapify. Please try again.",
+        )
+
+    except (json.JSONDecodeError, ValueError):
+        raise HTTPException(
+            status_code=502,
+            detail="Invalid response received from Geoapify",
+        )
+
+    suggestions = []
+
+    for result in geoapify_data.get("results", []):
+        latitude = result.get("lat")
+        longitude = result.get("lon")
+        address = result.get("formatted")
+
+        if latitude is None or longitude is None or not address:
+            continue
+
+        name = (
+            result.get("name")
+            or result.get("address_line1")
+            or address
+        )
+
+        suggestions.append({
+            "name": name,
+            "address": address,
+            "latitude": latitude,
+            "longitude": longitude,
+        })
+
+    return {"results": suggestions}

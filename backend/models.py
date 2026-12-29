@@ -33,3 +33,14 @@ class User(Base):
     password = Column(String, nullable=False)
     phone_number = Column(String(20), nullable=True)
     date_of_birth = Column(Date, nullable=True)
+
+
+class Destination(Base):
+    __tablename__ = "destinations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    trip_id = Column(Integer, ForeignKey("trips.id"), nullable=False)
+    name = Column(String, nullable=False)
+    address = Column(String, nullable=False)
+    latitude = Column(Numeric(10, 7), nullable=False)
+    longitude = Column(Numeric(10, 7), nullable=False)

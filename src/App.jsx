@@ -12,6 +12,7 @@ import Trips from "./features/trips/pages/Trips";
 import AddTrip from "./features/trips/pages/AddTrip";
 import Itinerary from "./features/itinerary/pages/Itinerary";
 import Profile from "./features/profile/pages/Profile";
+import Destinations from "./features/destinations/pages/Destinations";
 
 import { useAuth } from "./context/AuthContext";
 
@@ -46,10 +47,7 @@ function MainLayout() {
 
           <Route path="/profile" element={<Profile />} />
 
-          <Route
-            path="/destinations"
-            element={<Dashboard activePage="Destinations" />}
-          />
+          <Route path="/destinations" element={<Destinations />} />
 
           <Route
             path="/expenses"
