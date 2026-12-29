@@ -1,5 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
+import * as yup from "yup";
+
 import {
   MapContainer,
   TileLayer,
@@ -31,6 +33,14 @@ import {
 
 const DEFAULT_CENTER = [20.5937, 78.9629];
 
+// Yup validation schema
+const destinationSchema = yup.object({
+  destination: yup
+    .string()
+    .trim()
+    .required("Destination is required"),
+});
+
 function Destinations() {
   const [trips, setTrips] = useState([]);
   const [selectedTrip, setSelectedTrip] = useState("");
@@ -44,50 +54,37 @@ function Destinations() {
   const [loadingTrips, setLoadingTrips] = useState(true);
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [destinationError, setDestinationError] = useState("");
 
-  // Keep timer and request controllers outside component rendering.
   const searchTimerRef = useRef(null);
   const searchControllerRef = useRef(null);
-  const destinationsControllerRef = useRef(null);
 
   // Fetch trips when the component loads.
   useEffect(() => {
-    const controller = new AbortController();
-
     const fetchTrips = async () => {
       try {
-        const response = await api.get("/trips", {
-          signal: controller.signal,
-        });
-
+        const response = await api.get("/trips");
         setTrips(response.data);
       } catch (err) {
-        if (err.code !== "ERR_CANCELED") {
-          setError(
-            err.response?.data?.detail || "Unable to load trips."
-          );
-        }
+        setError(
+          err.response?.data?.detail || "Unable to load trips."
+        );
       } finally {
-        if (!controller.signal.aborted) {
-          setLoadingTrips(false);
-        }
+        setLoadingTrips(false);
       }
     };
 
     fetchTrips();
 
-    // Clean up pending requests and timers on unmount.
     return () => {
-      controller.abort();
-
       if (searchTimerRef.current) {
         clearTimeout(searchTimerRef.current);
       }
 
       searchControllerRef.current?.abort();
-      destinationsControllerRef.current?.abort();
     };
   }, []);
 
@@ -102,6 +99,7 @@ function Destinations() {
     setSavedDestinations([]);
     setError("");
     setSuccess("");
+    setDestinationError("");
 
     if (searchTimerRef.current) {
       clearTimeout(searchTimerRef.current);
@@ -110,29 +108,21 @@ function Destinations() {
     searchControllerRef.current?.abort();
     setSearching(false);
 
-    destinationsControllerRef.current?.abort();
-
     if (!tripId) {
       return;
     }
 
-    const controller = new AbortController();
-    destinationsControllerRef.current = controller;
-
     try {
       const response = await api.get(
-        `/destinations/${tripId}`,
-        { signal: controller.signal }
+        `/destinations/${tripId}`
       );
 
       setSavedDestinations(response.data);
     } catch (err) {
-      if (err.code !== "ERR_CANCELED") {
-        setError(
-          err.response?.data?.detail ||
-            "Unable to load saved destinations."
-        );
-      }
+      setError(
+        err.response?.data?.detail ||
+          "Unable to load saved destinations."
+      );
     }
   };
 
@@ -143,11 +133,14 @@ function Destinations() {
     setSearchText(value);
     setSelectedPlace(null);
     setSuggestions([]);
+    setDestinationError("");
+    setSuccess("");
 
     if (searchTimerRef.current) {
       clearTimeout(searchTimerRef.current);
     }
 
+    // Cancel the previous autocomplete request.
     searchControllerRef.current?.abort();
 
     if (value.trim().length < 3) {
@@ -200,26 +193,33 @@ function Destinations() {
     setSelectedPlace(place);
     setSearchText(place.name);
     setSuggestions([]);
+    setDestinationError("");
     setError("");
     setSuccess("");
   };
 
-  // Save destination.
+  // Save destination with Yup validation.
   const handleSaveDestination = async () => {
+    setDestinationError("");
+    setError("");
+    setSuccess("");
+
+    try {
+      await destinationSchema.validate({
+        destination: selectedPlace?.name || "",
+      });
+    } catch (validationError) {
+      setDestinationError(validationError.message);
+      return;
+    }
+
     if (!selectedTrip) {
       setError("Please select a trip first.");
       return;
     }
 
-    if (!selectedPlace) {
-      setError("Please select a place from the suggestions.");
-      return;
-    }
-
     try {
       setSaving(true);
-      setError("");
-      setSuccess("");
 
       const payload = {
         trip_id: Number(selectedTrip),
@@ -239,6 +239,7 @@ function Destinations() {
       setSelectedPlace(null);
       setSearchText("");
       setSuggestions([]);
+      setDestinationError("");
 
       setSuccess("Destination saved successfully!");
     } catch (err) {
@@ -338,6 +339,13 @@ function Destinations() {
                 )}
               </div>
 
+              {/* Yup validation message */}
+              {destinationError && (
+                <p className="text-sm text-destructive">
+                  {destinationError}
+                </p>
+              )}
+
               {suggestions.length > 0 && (
                 <div className="absolute z-[1000] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border bg-background shadow-lg">
                   {suggestions.map((place, index) => (
@@ -406,7 +414,7 @@ function Destinations() {
               <Button
                 className="bg-blue-600 text-white hover:bg-blue-700"
                 onClick={handleSaveDestination}
-                disabled={!selectedPlace || !selectedTrip || saving}
+                disabled={saving}
               >
                 {saving ? (
                   <>
